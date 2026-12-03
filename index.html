@@ -1,4 +1,4 @@
-  <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
@@ -450,7 +450,7 @@ const BRAND = {
 // no rodapé só pra dar pra conferir rapidinho, num piscar de olhos, se
 // duas cópias do arquivo (por exemplo um download antigo x um novo) são
 // a mesma versão ou não, sem precisar comparar comportamento na mão.
-const BUILD_VERSION = 'build 65';
+const BUILD_VERSION = 'build 64';
 // Analistas que aparecem na lista "Nome do solicitante" (nome e sobrenome, como estão na planilha de pedidos).
 // Chegou analista novo? É só acrescentar o nome aqui (a lista é mostrada em ordem alfabética).
 const ANALISTAS = [
@@ -1148,7 +1148,7 @@ function PreviewGrid({ rows, blocks, campaign, generatedCount, arquivo }) {
                     return E("tr", { key: i },
                         E("td", null, a.p ? a.p.login : ''), E("td", null, a.p ? a.p.skill : ''), E("td", null, a.p ? a.p.prof : ''));
                 }))))
-        : E("div", { className: "ct-empty" }, "Nada para mostrar ainda.");
+        : E("div", { className: "ct-empty" }, "Cole os logins e digite a campanha para ver o resultado aqui antes de gerar o arquivo.");
     let right = null;
     let title = null;
     if (hasMatrix) {
@@ -1181,11 +1181,13 @@ function PreviewGrid({ rows, blocks, campaign, generatedCount, arquivo }) {
                             E("td", { className: "text-center" }, m.pri === '' ? '–' : m.pri));
                     })))),
             E("p", { className: "text-xs mt-3 font-medium", style: { color: 'var(--ink-2)' } }, summary),
-            dups > 0 && E("p", { className: "text-xs mt-0.5", style: { color: 'var(--ink-3)' } }, dups + (dups > 1 ? ' repetidas unificadas' : ' repetida unificada')));
+            dups > 0 && E("p", { className: "text-xs mt-0.5", style: { color: 'var(--ink-3)' } }, dups + (dups > 1 ? ' repetidas unificadas' : ' repetida unificada')),
+            E("p", { className: "text-xs mt-0.5", style: { color: 'var(--ink-4)' } }, "“-” ou vazio na proficiência vale 3."));
     }
     return E("div", { className: 'ct-s3 mt-4' + (hasMatrix ? ' ct-has-aside' : '') },
         E("div", { className: "ct-s3-h" },
-            E("p", { className: "ct-sub-t" }, "Arquivo gerado")),
+            E("p", { className: "ct-sub-t" }, "Arquivo gerado"),
+            E("p", { className: "ct-sub-s" }, "Login, skill e proficiência")),
         E("div", { className: "ct-s3-l" }, leftBox,
             ocultas > 0 && E("p", { className: "ct-prev-mais text-[11px] mt-2", style: { color: 'var(--ink-3)' } },
                 '+ ' + ocultas + (ocultas > 1 ? ' linhas não aparecem aqui' : ' linha não aparece aqui') + ' (só login). O template baixado tem todas.')),
@@ -3674,7 +3676,9 @@ function SkillSwapTool() {
                 E("button", { type: "button", className: "ct-other-yes" + (otherOn ? " on" : ""), "aria-pressed": otherOn, onClick: () => { if (!otherOn && cardInfo) aplicarCard(cardInfo.res, cardInfo.arquivo, null, true); setOtherOn(true); } }, "Sim")),
             otherOn && E("div", { className: "mt-2" },
                 E("input", { type: "text", value: otherName, onChange: (e) => setOtherName(e.target.value), placeholder: "Qual matriz?", autoComplete: "off", maxLength: 80, className: "ct-other-name ct-input w-full rounded-lg px-3 py-2 text-xs", style: { color: BRAND.dark } }),
-                otherBlocked && E("p", { className: "ct-other-err text-[11px] mt-1.5", style: { color: BRAND.errorText } }, "ALM, TEL e AEC j\u00E1 est\u00E3o na automa\u00E7\u00E3o: carregue a matriz aqui no passo 1 e marque \u201CN\u00E3o\u201D.")));
+                otherBlocked && E("p", { className: "ct-other-err text-[11px] mt-1.5", style: { color: BRAND.errorText } }, "ALM, TEL e AEC j\u00E1 est\u00E3o na automa\u00E7\u00E3o: carregue a matriz aqui no passo 1 e marque \u201CN\u00E3o\u201D."),
+                !otherBlocked && otherTrim.length < 3 && E("p", { className: "text-[11px] mt-1.5", style: { color: '#8F4E00' } }, "Informe qual \u00E9 a matriz."),
+                E("p", { className: "text-[11px] mt-2", style: { color: '#5F6773' } }, "Sem matriz e sem campanha: no passo 2, cole os logins e as skills.")));
     }
     function renderOtherSolicitation() {
         const E = React.createElement;
@@ -3687,7 +3691,7 @@ function SkillSwapTool() {
             E("div", null,
                 E("label", lbl, "Skills"),
                 E("textarea", { value: otherSkillsRaw, onChange: (e) => setOtherSkillsRaw(e.target.value), rows: 4, spellCheck: false, 'aria-label': 'Skills', placeholder: "Cole as skills, uma por linha (ex.: 13869101 ou 13869101;3)", className: "ct-input ct-other-skills w-full rounded-lg p-3 text-sm font-mono resize-none mt-1.5", style: { color: BRAND.dark } }),
-                E("p", { className: "text-xs mt-1 h-4", style: { color: '#737B87' } }, otherSkills.length > 0 ? otherSkills.length + (otherSkills.length > 1 ? ' skills' : ' skill') : '')),
+                E("p", { className: "text-xs mt-1 h-4", style: { color: '#737B87' } }, otherSkills.length > 0 ? otherSkills.length + (otherSkills.length > 1 ? ' skills' : ' skill') + ' \u00B7 sem profici\u00EAncia vale 3' : '')),
             E("div", null,
                 E("label", lbl, "Nome do solicitante"),
                 renderSolicitanteSelect()),
@@ -3714,7 +3718,8 @@ function SkillSwapTool() {
             E("option", { value: "__outros__" }, "Outros (digitar o nome)")),
             outroOn && E("input", { type: "text", value: solicitante, onChange: (e) => setSolicitante(e.target.value), onBlur: (e) => setSolicitante(arrumarNome(e.target.value)),
                 disabled: trava, placeholder: "Digite nome e sobrenome", autoComplete: "off", 'aria-label': 'Nome do solicitante (outros)',
-                className: "ct-input ct-solic-outro w-full rounded-lg px-3 py-2.5 text-sm mt-2", style: { color: BRAND.dark } }));
+                className: "ct-input ct-solic-outro w-full rounded-lg px-3 py-2.5 text-sm mt-2", style: { color: BRAND.dark } }),
+            outroOn && E("p", { className: "text-[11px] mt-1", style: { color: '#737B87' } }, "O nome fica salvo neste navegador e passa a aparecer na lista."));
     }
     // build 53: muda uma troca da lista (por chave)
     const atualizarTroca = (key, mud) => setTrocas((l) => l.map((t) => (t.key === key ? Object.assign({}, t, typeof mud === 'function' ? mud(t) : mud) : t)));
@@ -3770,7 +3775,8 @@ function SkillSwapTool() {
         return E("section", { className: "ct-retomar", "aria-label": "Pedidos aguardando validação" },
             E("div", { className: "ct-retomar-h" },
                 E("div", { className: "min-w-0" },
-                    E("p", { className: "ct-retomar-t" }, lista.length > 1 ? 'Pedidos aguardando validação' : 'Pedido aguardando validação')),
+                    E("p", { className: "ct-retomar-t" }, lista.length > 1 ? 'Pedidos aguardando validação' : 'Pedido aguardando validação'),
+                    E("p", { className: "ct-retomar-s" }, 'A aba foi fechada ou recarregada antes da decisão. Retome para a troca voltar para “Trocas enviadas”, acompanhar a validação e baixar o template, sem pedir de novo.')),
                 E("div", { className: "flex items-center gap-2 flex-shrink-0" },
                     todasProntas && E("button", { type: "button", className: "ct-btn-primary ct-retomar-todos", style: { borderRadius: 8, fontWeight: 600, height: 30, padding: '0 14px', fontSize: 12.5 }, onClick: () => lista.forEach((p) => retomarPedido(p)) }, 'Retomar todas'),
                     pill({ txt: lista.length > 1 ? lista.length + ' pedidos' : (lista[0].aprovadoPor ? 'Validado' : 'Em validação'), tom: lista.length === 1 && lista[0].aprovadoPor ? 'ok' : 'warn' }))),
@@ -3871,7 +3877,8 @@ function SkillSwapTool() {
         return E("section", { className: "ct-fila", "aria-label": "Trocas enviadas" },
             E("div", { className: "ct-fila-h" },
                 E("div", { className: "min-w-0" },
-                    E("p", { className: "ct-kicker" }, "Trocas enviadas (" + trocas.length + ")")),
+                    E("p", { className: "ct-kicker" }, "Trocas enviadas (" + trocas.length + ")"),
+                    E("p", { className: "ct-fila-s" }, "Ficam aqui até recarregar (F5) ou fechar a página.")),
                 pill(resumo)),
             E("ul", { className: "ct-fila-lista" }, ordem.map((t) => {
                 const titulo = 'ID ' + (t.numero || '—') + ' · ' + (t.otherOn ? 'Outra matriz' + (t.otherName ? ' · ' + t.otherName : '') : (t.campNome || '—'));
@@ -3907,7 +3914,12 @@ function SkillSwapTool() {
     function renderLeitura() {
         const E = React.createElement;
         if (!leituraVale) return null;
-        if (!precisaLer) return null;   // build 65: sem a dica do que o print precisa mostrar
+        if (!precisaLer) {
+            // ainda sem print: diz o que o print precisa mostrar
+            return E("p", { className: "ct-acordo-dica text-xs mt-2", style: { color: '#4E5662' } },
+                'O print precisa mostrar ' + (printNeeded ? 'o “de acordo” de ' + LeituraAcordo.juntarNomes(LeituraAcordo.nomes(), 'ou') + ' e ' : '') +
+                'a linha do assunto do e-mail com o Nº do ID (o mesmo número do passo 3). Se alguém negar, a troca não segue.');
+        }
         const CORES = {
             ok: { backgroundColor: BRAND.successBg, border: '1px solid ' + BRAND.successBorder, color: BRAND.successText },
             aviso: { backgroundColor: '#FFF7EB', border: '1px solid #F2DBAE', color: '#7A4100' },
@@ -4273,6 +4285,7 @@ function SkillSwapTool() {
         return E("div", { className: compact ? "" : "mt-3" },
             E("label", { className: "ct-label" }, "Nº do ID"),
             E("input", { type: "text", value: numero, onChange: (e) => setNumero(e.target.value.replace(/\D/g, '')), inputMode: "numeric", disabled: busy, placeholder: "Ex.: 12345", autoComplete: "off", className: "ct-input w-full rounded-lg px-3 py-2.5 text-sm mt-1.5", style: { color: BRAND.dark } }),
+            E("p", { className: "ct-help mt-1.5" }, "O mesmo número que aparece no assunto do e-mail do chamado."),
             // build 63: o mesmo Nº do ID numa troca já enviada por este navegador
             repeticao.mesmoId ? E("p", { className: "ct-id-repetido text-xs mt-1.5", style: { color: '#8F4E00' } }, 'O ID ' + repeticao.mesmoId.numero + ' já foi enviado por aqui às ' +
                 horaMin(repeticao.mesmoId.enviadoEm) + (repeticao.mesmoId.status === 'aprovado' ? ' e já foi validado' : ' e está aguardando validação') + '. Confira se não é a mesma troca.') : null);
@@ -4284,25 +4297,33 @@ function SkillSwapTool() {
         const canRequest = canGenerate && reqOk && acordoOk && chamadoLink(numero) !== '' && solicitante.trim() !== '' && !busy;
         const spinner = busy ? E("span", { className: "ct-spin" }) : null;
         const label = busy ? 'Enviando pedido...' : 'Solicitar validação';
-        // build 65: só o que barra o pedido e não está no Resumo (erro, regras do print, leitura) e a confirmação do envio;
-        // "informe tal campo" saiu (o Resumo da troca mostra o que falta)
         let status = null;
-        if (valState === 'error')
+        if (valState === 'sending')
+            status = E("p", { className: "text-xs mt-2", style: { color: '#4E5662' } }, 'Enviando o pedido ao grupo do Teams…');
+        else if (valState === 'error')
             status = E("p", { className: "text-xs mt-2", style: { color: BRAND.errorText } }, valMsg || 'Algo deu errado ao enviar o pedido.');
         else if (avisoEnvio)
             status = E("p", { className: "ct-envio-ok text-xs mt-2 font-medium", style: { color: BRAND.successText } }, '✓ ' + avisoEnvio);
+        else if (otherOn && !canGenerate)
+            status = E("p", { className: "text-xs mt-2", style: { color: '#737B87' } }, 'Cole os logins e as skills (uma por linha) para pedir a validação.');
+        else if (canGenerate && !origemOk)
+            status = E("p", { className: "text-xs mt-2", style: { color: '#8F4E00' } }, 'Informe a campanha de origem no passo 3 (ou marque “Novatos” ou “Repasse”) para pedir a validação.');
         else if (canGenerate && !s2sOk)
             status = E("p", { className: "text-xs mt-2", style: { color: '#8F4E00' } }, s2sRotulo + ': anexe ' + (s2sMin === 1 ? 'o print' : 'os ' + s2sMin + ' prints') + ' do "de acordo" por e-mail no passo 2 (' + imgCount + '/' + s2sMin + ') para pedir a validação.');
         else if (canGenerate && !printOk)
             status = E("p", { className: "text-xs mt-2", style: { color: '#8F4E00' } }, 'Mais de ' + LOGINS_PRINT_MIN + ' logins: anexe pelo menos 1 print no passo 2 (' + imgCount + '/1) para pedir a validação.');
         else if (canGenerate && acordoLendo)
-            status = E("p", { className: "text-xs mt-2", style: { color: '#4E5662' } }, 'Lendo o print do passo 2…');
+            status = E("p", { className: "text-xs mt-2", style: { color: '#4E5662' } }, 'Lendo o print (passo 2)… o botão libera quando a leitura terminar.');
         else if (canGenerate && precisaLer && acordoRes && acordoRes.barrado)
             status = E("p", { className: "text-xs mt-2", style: { color: BRAND.errorText } }, 'A leitura do print barrou o pedido: veja o aviso no passo 2.');
         else if (canGenerate && precisaLer && !acordoOk && chamadoLink(numero) !== '')
             status = E("p", { className: "text-xs mt-2", style: { color: '#8F4E00' } }, acordoRes && acordoRes.pedeNome && !acordoManual
                 ? 'Indique no passo 2 quem deu o “de acordo” para pedir a validação.'
                 : 'O print ainda não passou na conferência: veja o aviso no passo 2.');
+        else if (canGenerate && !otherOk)
+            status = E("p", { className: "text-xs mt-2", style: { color: '#8F4E00' } }, otherBlocked ? 'ALM, TEL e AEC já estão na automação: carregue essa matriz no passo 1 e marque "Não" em "É outra matriz?".' : 'Informe qual é a outra matriz (passo 1) para pedir a validação.');
+        else if (canGenerate && (!chamadoLink(numero) || !solicitante.trim()))
+            status = E("p", { className: "text-xs mt-2", style: { color: '#737B87' } }, !chamadoLink(numero) ? 'Informe o nº do ID do chamado para pedir a validação.' : 'Informe o nome do solicitante para pedir a validação.');
         return E("div", { className: "ct-val" },
             E("div", { className: "ct-val-btn flex" },
                 E("button", { onClick: () => solicitarValidacao(), disabled: !canRequest, className: "ct-btn-primary w-full flex items-center justify-center gap-2 text-white px-4 py-3 rounded-lg text-sm font-semibold disabled:cursor-not-allowed" }, spinner, label)),
@@ -4382,31 +4403,61 @@ function SkillSwapTool() {
     const pillPrevia = rows.length > 0 ? pill({ txt: logins.length + (logins.length === 1 ? ' login' : ' logins') + ' · ' + campaignSkills.length + (campaignSkills.length === 1 ? ' skill' : ' skills'), tom: 'mute' }) : null;
     const idArqTela = String(numero || '').replace(/\D/g, '');
     const nomeArquivo = (idArqTela || 'template_agentes') + '.csv';
+    const passoSol = otherOn ? 2 : 3;
     function renderPainel() {
         const E = React.createElement;
         const nSkills = campaignSkills.length;
         const prontoParaPedir = canGenerate && reqOk && acordoOk && chamadoLink(numero) !== '' && solicitante.trim() !== '';
         const situacao = valTag || (prontoParaPedir ? { txt: 'Pronta para validar', tom: 'claro' } : { txt: 'Em preenchimento', tom: 'mute' });
         const titulo = otherOn ? 'Outra matriz' + (otherTrim ? ' · ' + otherTrim : '') : (selectedCampaign ? selectedCampaign.name : 'Nenhuma campanha escolhida');
-        // build 65: só os nomes dos itens (as descrições embaixo de cada um saíram); o que falta ou está errado aparece
-        // embaixo do botão e no próprio passo
+        const sub = otherOn ? 'Sem arquivo: só logins, skills, solicitante e ID'
+            : selectedCampaign ? 'aba ' + selectedCampaign.sheetName + (meta ? ' · ' + meta.fileName : '')
+            : (meta ? meta.fileName + ' · escolha a campanha no passo 3' : 'Carregue a matriz no passo 1');
         const itens = [];
-        if (otherOn) itens.push({ tom: otherOk ? 'ok' : otherBlocked ? 'err' : 'off', t: 'Outra matriz' });
-        else itens.push(matrix ? { tom: 'ok', t: 'Matriz carregada' } : { tom: 'off', t: 'Matriz de skills' });
-        itens.push({ tom: canGenerate ? 'ok' : 'off', t: otherOn ? 'Logins e skills' : 'Logins e campanha' });
-        if (!otherOn) itens.push({ tom: origemOk ? 'ok' : 'off', t: 'Campanha de origem' });
-        if (printObrig) itens.push({ tom: (printOk && s2sOk) ? 'ok' : 'warn', t: 'Print do “de acordo”' });
-        if (precisaLer) itens.push({ tom: (acordoLendo || !acordoRes) ? 'wait' : acordoRes.barrado ? 'err' : !acordoOk ? 'warn' : 'ok', t: 'Leitura do print' });
+        if (otherOn)
+            itens.push(otherOk ? { tom: 'ok', t: 'Outra matriz', s: otherTrim }
+                : { tom: otherBlocked ? 'err' : 'off', t: 'Outra matriz', s: otherBlocked ? 'ALM, TEL e AEC: use o passo 1 marcando “Não”' : 'Informe qual é a matriz no passo 1' });
+        else
+            itens.push(matrix ? { tom: 'ok', t: 'Matriz carregada', s: meta ? meta.fileName : '' } : { tom: 'off', t: 'Matriz de skills', s: 'Carregue a matriz no passo 1' });
+        const tLC = otherOn ? 'Logins e skills' : 'Logins e campanha';
+        if (canGenerate)
+            itens.push({ tom: 'ok', t: tLC, s: logins.length + (logins.length === 1 ? ' login' : ' logins') + ' · ' + (otherOn ? nSkills + (nSkills === 1 ? ' skill' : ' skills') : (selectedCampaign ? selectedCampaign.name : campaign)) });
+        else
+            itens.push({ tom: 'off', t: tLC, s: logins.length === 0 ? 'Cole os logins no passo ' + passoSol : (otherOn ? 'Cole as skills no passo 2' : 'Escolha a campanha no passo 3') });
+        if (!otherOn)
+            itens.push(origemOk ? { tom: 'ok', t: 'Campanha de origem', s: origemNovatos ? 'Novatos (sem campanha de origem)' : origemRepasse ? ORIGEM_REPASSE_TXT : origemTxt + (origemS2S ? ' · S2S: precisa do “de acordo”' : '') }
+                : { tom: 'off', t: 'Campanha de origem', s: 'Informe no passo 3 (ou marque “Novatos” ou “Repasse”)' });
+        if (printObrig) {
+            const precisa = isS2SCampaign ? s2sMin : 1;
+            itens.push((printOk && s2sOk) ? { tom: 'ok', t: 'Print do “de acordo”', s: Math.min(imgCount, precisa) + '/' + precisa + (precisa > 1 ? ' anexados' : ' anexado') }
+                : { tom: 'warn', t: 'Print do “de acordo”', s: 'Obrigatório: ' + Math.min(imgCount, precisa) + '/' + precisa + ' no passo 2' });
+        }
+        if (precisaLer)
+            itens.push((acordoLendo || !acordoRes) ? { tom: 'wait', t: 'Leitura do print', s: 'Lendo o print…' }
+                : acordoRes.barrado ? { tom: 'err', t: 'Leitura do print', s: 'A troca não segue: veja o passo 2' }
+                : !acordoOk ? { tom: 'warn', t: 'Leitura do print', s: 'Confira o aviso no passo 2' }
+                : { tom: 'ok', t: 'Leitura do print', s: '“De acordo” e Nº do ID conferidos' });
         // build 63: conferências que só avisam
-        if (confSkills && confSkills.mat) itens.push({ tom: confSkills.igual ? 'ok' : 'warn', t: 'Skills do card' });
-        if (repeticao.mesmoId || repeticao.comLogin) itens.push({ tom: 'warn', t: 'Troca repetida?' });
-        itens.push({ tom: (solicitante.trim() !== '' && chamadoLink(numero) !== '') ? 'ok' : 'off', t: 'Solicitante e Nº do ID' });
+        if (confSkills && confSkills.mat)
+            itens.push(confSkills.igual ? { tom: 'ok', t: 'Skills do card', s: 'Iguais às da campanha na matriz' }
+                : { tom: 'warn', t: 'Skills do card', s: 'Diferentes da campanha na matriz: veja o passo ' + passoSol });
+        if (repeticao.mesmoId || repeticao.comLogin)
+            itens.push({ tom: 'warn', t: 'Troca repetida?', s: repeticao.mesmoId ? 'O ID ' + repeticao.mesmoId.numero + ' já foi enviado por aqui'
+                : (repeticao.repetidos.length === 1 ? '1 login já está' : repeticao.repetidos.length + ' logins já estão') + ' em outra troca aguardando validação' });
+        const temSol = solicitante.trim() !== '';
+        const temId = chamadoLink(numero) !== '';
+        itens.push((temSol && temId) ? { tom: 'ok', t: 'Solicitante e Nº do ID', s: solicitante.trim() + ' · ID ' + idArqTela }
+            : { tom: 'off', t: 'Solicitante e Nº do ID', s: (!temSol && !temId ? 'Preencha os dois' : !temSol ? 'Falta o nome do solicitante' : 'Falta o Nº do ID') + ' no passo ' + passoSol });
+        itens.push(valState === 'sending' ? { tom: 'wait', t: 'Validação no Teams', s: 'Enviando o pedido…' }
+            : valState === 'error' ? { tom: 'err', t: 'Validação no Teams', s: 'O pedido não foi enviado' }
+            : { tom: 'off', t: 'Validação no Teams', s: prontoParaPedir ? 'Tudo pronto: clique em Solicitar validação' : 'Libera quando os itens acima estiverem ok' });
         return E("div", { className: "ct-panel" },
             E("div", { className: "ct-panel-h" },
                 E("div", { className: "ct-panel-top" },
                     E("p", { className: "ct-kicker" }, "Resumo da troca"),
                     pill(situacao)),
-                E("p", { className: "ct-panel-t" + (otherOn || selectedCampaign ? "" : " vazio") }, titulo)),
+                E("p", { className: "ct-panel-t" + (otherOn || selectedCampaign ? "" : " vazio") }, titulo),
+                E("p", { className: "ct-panel-s", title: sub }, sub)),
             E("div", { className: "ct-stats" },
                 E("div", { className: "ct-stat" }, E("p", { className: "ct-stat-v" + (logins.length ? "" : " vazio") }, String(logins.length)), E("p", { className: "ct-stat-l" }, logins.length === 1 ? 'Login' : 'Logins')),
                 E("div", { className: "ct-stat" }, E("p", { className: "ct-stat-v" + (nSkills ? "" : " vazio") }, String(nSkills)), E("p", { className: "ct-stat-l" }, nSkills === 1 ? 'Skill' : 'Skills')),
@@ -4416,11 +4467,12 @@ function SkillSwapTool() {
                 E("ul", { className: "ct-checks" }, itens.map((it, k) => E("li", { key: k, className: "ct-chk " + it.tom },
                     E(ChkIcon, { tom: it.tom }),
                     E("div", { className: "min-w-0" },
-                        E("p", { className: "ct-chk-t" }, it.t)))))),
+                        E("p", { className: "ct-chk-t" }, it.t),
+                        it.s ? E("p", { className: "ct-chk-s" }, it.s) : null))))),
             E("div", { className: "ct-panel-b ct-act" },
                 renderValidation(),
                 VALIDATION_REQUIRED
-                    ? null
+                    ? E("p", { className: "ct-dl-nota text-xs", style: { color: '#5F6773' } }, 'Depois de validada, a troca fica em “Trocas enviadas” com o botão Baixar template.')
                     : E("div", { className: "ct-dl" },
                     E("button", { onClick: handleDownload, disabled: !canDownload, className: "ct-btn-primary w-full flex items-center gap-2 justify-center text-white px-4 py-3 rounded-lg text-sm font-semibold disabled:cursor-not-allowed" },
                         E(Download, { className: "w-4 h-4", strokeWidth: 2 }),
@@ -4438,16 +4490,18 @@ function SkillSwapTool() {
                 React.createElement("span", { className: "ct-top-name" }, "Centro Tático"))),
         React.createElement("div", { className: "ct-band" },
             React.createElement("div", { className: "ct-shell ct-band-in" },
-                React.createElement("h1", { className: "ct-h1" }, "Automação de troca de skills"))),
+                React.createElement("h1", { className: "ct-h1" }, "Automação de troca de skills"),
+                React.createElement("p", { className: "ct-lead" }, "Cole os logins, digite a campanha e gere o template pronto pra ferramenta — sem procurar skill por skill na matriz."))),
         React.createElement("div", { className: "ct-shell ct-body" },
             React.createElement("div", { className: "ct-grid" },
                 React.createElement("main", { className: "ct-main" },
                 renderRetomar(),
                 React.createElement("section", { id: "ct-matriz", className: "ct-card" },
-                    React.createElement(StepHeader, { n: 1, label: "Matriz de skills", done: Boolean(matrix) || otherOn }),
+                    React.createElement(StepHeader, { n: 1, label: "Matriz de skills", done: Boolean(matrix) || otherOn, desc: "Matriz atualizada do NICE (.xlsx ou .csv). Fica carregada para as próximas trocas." }),
                     !meta ? (React.createElement("div", { className: "mt-4 flex flex-col sm:flex-row gap-3 items-stretch" }, React.createElement("label", { className: "ct-upload flex-1 flex flex-col items-center justify-center gap-1.5 py-9 px-4 cursor-pointer" + (otherOn ? " opacity-50" : "") },
                         React.createElement("span", { className: "ct-upload-ico" }, lendoMatriz ? React.createElement("span", { className: "ct-spin ct-spin-dark" }) : React.createElement(Upload, { className: "w-5 h-5", strokeWidth: 1.75 })),
                         React.createElement("span", { className: "ct-matriz-txt text-sm font-semibold text-center", style: { color: BRAND.dark } }, lendoMatriz ? "Lendo a matriz\u2026" : (otherOn ? "N\u00E3o precisa carregar arquivo para outra matriz" : "Carregar matriz atualizada (.xlsx ou .csv)")),
+                        React.createElement("span", { className: "text-xs", style: { color: '#737B87' } }, "l\u00EA todas as abas do arquivo automaticamente"),
                         React.createElement("input", { ref: fileInput, type: "file", accept: ".xlsx,.xls,.csv", onChange: handleFile, disabled: lendoMatriz, className: "hidden" })), renderOtherMatrix())) : (React.createElement("div", { className: "mt-4 flex flex-col sm:flex-row gap-3 items-stretch" }, React.createElement("div", { className: "ct-file flex-1 min-w-0 flex items-start justify-between gap-3 p-4" },
                         React.createElement("div", { className: "flex items-start gap-3 min-w-0" },
                             React.createElement("span", { className: "ct-file-ico" }, React.createElement(CheckCircle2, { className: "w-5 h-5", strokeWidth: 1.75 })),
@@ -4541,7 +4595,7 @@ function SkillSwapTool() {
                         }
                     },
                 },
-                    React.createElement(StepHeader, { n: 2, label: "Coment\u00E1rio", done: approvalFiles.length > 0 || comment.trim() !== '', extra: pillComent }),
+                    React.createElement(StepHeader, { n: 2, label: "Coment\u00E1rio", done: approvalFiles.length > 0 || comment.trim() !== '', extra: pillComent, desc: "Prints do “de acordo” e observações para quem vai validar." }),
                     React.createElement("div", { className: 'ct-composer mt-4 rounded-lg' + (approvalDrag ? ' ct-composer-drag' : '') },
                         approvalFiles.length > 0 && React.createElement("div", { className: "flex flex-wrap gap-2 p-3 pb-0" }, approvalFiles.map((f) => {
                             const removeBtn = React.createElement("button", {
@@ -4593,17 +4647,20 @@ function SkillSwapTool() {
                                         if (e.target.files && e.target.files.length > 0) handleApprovalFiles(e.target.files);
                                         e.target.value = '';
                                     } }))
-                                : React.createElement("span", { className: "text-[11px]", style: { color: '#737B87' } }, "Limite de " + APPROVAL_MAX_FILES + " anexos"))),
+                                : React.createElement("span", { className: "text-[11px]", style: { color: '#737B87' } }, "Limite de " + APPROVAL_MAX_FILES + " anexos"),
+                            React.createElement("span", { className: "text-[11px]", style: { color: '#737B87' } }, "ou arraste arquivos para c\u00E1"))),
                     approvalMsg && (React.createElement("div", { className: "mt-3 flex items-start gap-2 rounded-lg p-3 text-sm", style: { backgroundColor: BRAND.errorBg, border: '1px solid ' + BRAND.errorBorder, color: BRAND.errorText } },
                         React.createElement(AlertTriangle, { className: "w-4 h-4 mt-0.5 flex-shrink-0", strokeWidth: 1.75 }),
                         React.createElement("span", null, approvalMsg))),
+                    React.createElement("p", { className: "text-xs mt-3", style: { color: '#4E5662' } }, "Use este campo para colocar cards de retorno, prints de e-mails \u201Cde acordo\u201D etc."),
                     printNeeded && React.createElement("div", { className: "ct-print-warn mt-3 rounded-lg p-3 text-xs", style: printOk ? { backgroundColor: BRAND.successBg, border: '1px solid ' + BRAND.successBorder, color: BRAND.successText } : { backgroundColor: '#FFF7EB', border: '1px solid #F2DBAE', color: '#8F4E00' } },
                         React.createElement("p", { className: "font-semibold" }, (printOk ? '\u2713 ' : '') + 'Mais de ' + LOGINS_PRINT_MIN + ' logins (' + logins.length + '): \u00E9 obrigat\u00F3rio pelo menos 1 print (imagem) \u2014 ' + Math.min(imgCount, 1) + '/1 anexado.')),
                     isS2SCampaign && React.createElement("div", { className: "mt-3 rounded-lg p-3 text-xs", style: s2sOk ? { backgroundColor: BRAND.successBg, border: '1px solid ' + BRAND.successBorder, color: BRAND.successText } : { backgroundColor: '#FFF7EB', border: '1px solid #F2DBAE', color: '#8F4E00' } },
-                        React.createElement("p", { className: "font-semibold" }, (s2sOk ? '\u2713 ' : '') + s2sRotulo + ': ' + (s2sMin === 1 ? '\u00E9 obrigat\u00F3rio 1 print (imagem)' : 's\u00E3o obrigat\u00F3rios ' + s2sMin + ' prints (imagens)') + ' com o \u201Cde acordo\u201D por e-mail \u2014 ' + imgCount + '/' + s2sMin + ' anexados.')),
+                        React.createElement("p", { className: "font-semibold" }, (s2sOk ? '\u2713 ' : '') + s2sRotulo + ': ' + (s2sMin === 1 ? '\u00E9 obrigat\u00F3rio 1 print (imagem)' : 's\u00E3o obrigat\u00F3rios ' + s2sMin + ' prints (imagens)') + ' com o \u201Cde acordo\u201D por e-mail \u2014 ' + imgCount + '/' + s2sMin + ' anexados.'),
+                        React.createElement("p", { className: "mt-0.5" }, (s2sMin === 1 ? 'Tem mais de uma aprova\u00E7\u00E3o? Junte tudo em um print s\u00F3, com a tela dividida.' : 'Tem mais de duas aprova\u00E7\u00F5es? Junte tudo em um print s\u00F3, com a tela dividida.'))),
                     renderLeitura()),
                 React.createElement("section", { id: "ct-solicitacao", className: 'ct-card transition-opacity ' + (!matrix && !otherOn ? 'opacity-40 pointer-events-none' : '') },
-                    React.createElement(StepHeader, { n: otherOn ? 2 : 3, label: "Solicita\u00E7\u00E3o", done: canGenerate }),
+                    React.createElement(StepHeader, { n: otherOn ? 2 : 3, label: "Solicita\u00E7\u00E3o", done: canGenerate, desc: otherOn ? "Logins, skills, solicitante e o Nº do ID do chamado." : "Logins, campanha de origem e destino, solicitante e o Nº do ID do chamado." }),
                     otherOn ? renderOtherSolicitation() : (React.createElement("div", { className: "mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4 ct-step2-grid" },
                         React.createElement("div", null,
                             React.createElement("label", { className: "ct-label" }, "Logins"),
@@ -4626,7 +4683,12 @@ function SkillSwapTool() {
                                         React.createElement("span", null, "Novatos")),
                                     React.createElement("label", { className: "ct-check" },
                                         React.createElement("input", { type: "checkbox", className: "ct-repasse", checked: origemRepasse, onChange: (e) => { setOrigemRepasse(e.target.checked); setShowOrigemSug(false); if (e.target.checked) { setOrigemNovatos(false); setOrigemQuery(''); } } }),
-                                        React.createElement("span", null, "Repasse")))),
+                                        React.createElement("span", null, "Repasse")),
+                                    React.createElement("span", { className: "ct-check-dica" }, "sem campanha de origem")),
+                                origemSem ? React.createElement("p", { className: "ct-origem-livre text-xs mt-1.5", style: { color: '#4E5662' } },
+                                    (origemNovatos ? 'Novatos' : 'Repasse') + ': não precisa do “de acordo”' +
+                                    (isS2SDestino ? ' (a campanha destino é S2S: o print do “de acordo” continua obrigatório).' : '.')) : null,
+                                origemS2S ? React.createElement("p", { className: "ct-origem-s2s text-xs mt-1.5", style: { color: '#8F4E00' } }, "Origem S2S: precisa do print do “de acordo” no passo 2, como na campanha S2S.") : null),
                             !otherOn && React.createElement("div", null, React.createElement("label", { className: "ct-label" }, "Campanha destino"),
                             React.createElement("div", { className: "relative mt-1.5" },
                                 React.createElement(Search, { className: "w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none", style: { color: '#9AA1AB' }, strokeWidth: 1.75 }),
@@ -4642,7 +4704,7 @@ function SkillSwapTool() {
                                     : '')),
                             renderIdField())))),
                 !otherOn && React.createElement("section", { id: "ct-previa", className: 'ct-card ct-previa-box transition-opacity' + (rows.length === 0 ? ' opacity-40' : '') },
-                    React.createElement(StepHeader, { n: 4, label: "Pré-visualização", done: rows.length > 0, extra: pillPrevia }),
+                    React.createElement(StepHeader, { n: 4, label: "Pré-visualização", done: rows.length > 0, extra: pillPrevia, desc: "Confira o template linha a linha, ao lado da matriz de origem." }),
                     React.createElement(PreviewGrid, { rows: rows, blocks: annotatedBlocks, campaign: selectedCampaign, generatedCount: campaignSkills.length, arquivo: nomeArquivo })),
                 null),
                 React.createElement("aside", { className: "ct-aside", "aria-label": "Resumo da troca" },
