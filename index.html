@@ -292,10 +292,8 @@ select.ct-input{-webkit-appearance:none;appearance:none;background-image:url("da
 }
 @media (max-width:639px){.ct-retomar{padding:14px 16px}}
 
-/* build 58: arquivo do card (passo 3). Build 64: a área saiu e o campo Logins voltou; o card colado no Logins mostra o que foi lido (.ct-logins-card) */
-.ct-card-res:focus{outline:none;box-shadow:0 0 0 3px var(--claro-ring)}
-.ct-card-conf{margin-top:8px;font-size:12.5px;line-height:18px;color:#17663F;font-weight:500}
-.ct-card-logins{margin-top:4px;font-size:12px;line-height:17px;color:var(--ink-3);overflow-wrap:anywhere;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+/* build 58: arquivo do card (passo 3); build 60: também na outra matriz (.ct-card-full ocupa a linha toda) */
+.ct-card-full{grid-column:1/-1}
 .ct-card-zone{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;margin-top:6px;padding:16px 14px;border:1.5px dashed var(--line-3);background:var(--surface-2);border-radius:12px;text-align:center;cursor:text;transition:border-color .15s ease,background-color .15s ease,box-shadow .15s ease}
 .ct-card-zone:hover,.ct-card-zone.drag{border-color:var(--claro);background:var(--claro-50)}
 .ct-card-zone:focus,.ct-card-zone.foco{outline:none;border-style:solid;border-color:var(--claro);box-shadow:0 0 0 3px var(--claro-ring);background:#fff}
@@ -311,7 +309,6 @@ select.ct-input{-webkit-appearance:none;appearance:none;background-image:url("da
 .ct-card-opcoes{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .ct-card-dest,.ct-card-usar{min-height:30px;padding:4px 10px;border-radius:8px;font-size:12.5px;font-weight:600;text-align:left;max-width:100%;overflow-wrap:anywhere}
 .ct-card-aviso{margin-top:8px;font-size:12.5px;line-height:18px;color:#8F4E00;background:#FFF7EB;border:1px solid #F2DBAE;border-radius:8px;padding:8px 10px}
-.ct-logins-card{margin-top:8px}
 </style>
 <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
 <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
@@ -450,7 +447,7 @@ const BRAND = {
 // no rodapé só pra dar pra conferir rapidinho, num piscar de olhos, se
 // duas cópias do arquivo (por exemplo um download antigo x um novo) são
 // a mesma versão ou não, sem precisar comparar comportamento na mão.
-const BUILD_VERSION = 'build 64';
+const BUILD_VERSION = 'build 60';
 // Analistas que aparecem na lista "Nome do solicitante" (nome e sobrenome, como estão na planilha de pedidos).
 // Chegou analista novo? É só acrescentar o nome aqui (a lista é mostrada em ordem alfabética).
 const ANALISTAS = [
@@ -478,9 +475,9 @@ function arrumarNome(s) {
 // Validação em grupo do Teams (Google Apps Script). Cole aqui a URL do Web App
 // que termina em /exec (NÃO a que termina em /dev, essa só abre pra quem edita).
 // Implantação do Apps Script usada pela ferramenta E pelos links do Teams (a mesma URL fica em URL_APP_ no .gs).
-// Build 61: implantação nova em 30/11/2026 (Versão 27, código AKfycbx-...). Antes: AKfycbyv... (build 51) e AKfycbwYLm... (build 45). Para atualizar o código, edite ESTA implantação e escolha "Nova versão"
+// Build 51: implantação trocada em 23/11/2026 (Versão 25, código AKfycbyv...). Build 45: a anterior era AKfycbwYLm.... Para atualizar o código, edite ESTA implantação e escolha "Nova versão"
 // (a URL não muda); implantação nova muda a URL e obriga a trocar aqui e no URL_APP_ do .gs.
-const VALIDATION_URL = 'https://script.google.com/macros/s/AKfycbx-CXoUQc-lRz8f47CE7jm-F9NOrctevsXmUEWwauy_jeOY1QXaLiVdXXDaHUT3W6o/exec';
+const VALIDATION_URL = 'https://script.google.com/macros/s/AKfycbyvIVWcndhwjDzSRDbp-l2hjUXgmsrIOokjjuPW7XuM1Yr3UfUUrw-pTa2h7zo_AeAs/exec';
 // tempo máximo esperando a decisão antes de pedir pra verificar de novo
 const VALIDATION_TIMEOUT_MS = 30 * 60 * 1000;
 // de quanto em quanto tempo a ferramenta pergunta se já decidiram
@@ -1276,7 +1273,7 @@ async function readLoginsFile(XLSXlib, file) {
   return { logins: [], how: '' };
 }
 
-// ---------- leitura do card (build 58; build 64: das células ou do arquivo colados no campo Logins) ----------
+// ---------- arquivo do card (build 58) ----------
 // O card do Portal CT vem com uma planilha: os logins e, normalmente, a campanha de onde eles saem (origem) e para onde
 // vão (destino). Colado ou arrastado no passo 3, ele preenche logins, origem e destino de uma vez. A leitura procura:
 //   - tabela: uma linha de cabeçalho com "Login" (ou Usuário / Matrícula) e colunas de origem e destino ("Campanha
@@ -1544,18 +1541,7 @@ function extrairCard(rawRows) {
   }
   // um perfil só: valem todos os logins do arquivo
   if (grupos.length === 1) grupos = [{ k: grupos[0].k, skills: grupos[0].skills, logins: logins, n: logins.length }];
-  // build 63: tipo do pedido marcado no questionário ("Operadores novos", "Migração de Ilha/Segmento", "Inclusão de
-  // contingência", "Retirada de contingência"): a marca (*, x...) fica numa das 2 células da esquerda
-  let tipo = '';
-  const TIPO_RE = /^(operador(es)? novos?|migracao de (ilha|segmento)|inclusao de contingencia|retirada de contingencia)\b/;
-  for (let r = 0; r < rows.length && !tipo; r++) {
-    for (let c = 0; c < rows[r].length; c++) {
-      const x = normalize(rows[r][c] || '');
-      if (!x || x.length > 60 || !TIPO_RE.test(x)) continue;
-      if (rows[r].slice(Math.max(0, c - 2), c).some((m) => /^[*xX✓✔•●■]$/.test(String(m || '').trim()))) { tipo = cardLimpo(rows[r][c]); break; }
-    }
-  }
-  return { logins: logins, how: how, origens: origens, destinos: destinos, limite: limite, sobra: sobra, grupos: grupos, tipo: tipo };
+  return { logins: logins, how: how, origens: origens, destinos: destinos, limite: limite, sobra: sobra, grupos: grupos };
 }
 async function lerArquivoDoCard(XLSXlib, file, prefereSkills) {
   const name = (file.name || '').toLowerCase();
@@ -3134,12 +3120,13 @@ function SkillSwapTool() {
     // bloco dos logins (passo 3): arquivo carregado, aviso e arrastar
     const [loginsFile, setLoginsFile] = useState(null);
     const [loginsMsg, setLoginsMsg] = useState('');
-    // build 58: o que foi lido do card e preenchido. Build 64: a área "Arquivo do card" saiu; o card entra colando as
-    // células (ou o arquivo copiado) no campo Logins
-    const [cardInfo, setCardInfo] = useState(null);
-    const E_ = React.createElement;
-    const [cardLendo, setCardLendo] = useState(false);
     const [loginsDrag, setLoginsDrag] = useState(false);
+    // build 58: arquivo do card (o que foi lido e preenchido) e a área de colar
+    const [cardInfo, setCardInfo] = useState(null);
+    const [cardLendo, setCardLendo] = useState(false);
+    const [cardDrag, setCardDrag] = useState(false);
+    const [cardFoco, setCardFoco] = useState(false);
+    const loginsInput = useRef(null);
     useEffect(() => {
         // limpou a lista (ou trocou a matriz): some o aviso do arquivo carregado
         if (!loginsRaw.trim()) setLoginsFile(null);
@@ -3239,57 +3226,6 @@ function SkillSwapTool() {
     // outra matriz: as skills vêm do que o analista digitou; senão, da campanha escolhida
     const campaignSkills = otherOn ? otherSkills : (matrix && campaign ? matrix[campaign] : []);
     const selectedCampaign = useMemo(() => (otherOn ? null : campaignOrder.find((o) => o.key === campaign) || null), [campaignOrder, campaign, otherOn]);
-    // build 63: skills do card (a "relação de skills") x skills da campanha destino na matriz. Só confere e sugere: não
-    // muda nada sozinho. Vale para o perfil de skills dos logins que estão no formulário.
-    const confSkills = useMemo(() => {
-        const ci = cardInfo;
-        if (otherOn || !ci || ci.modo !== 'matriz' || !ci.res || !matrix || !logins.length) return null;
-        const grupos = ci.res.grupos || [];
-        const atuais = new Set(logins);
-        const doForm = grupos.filter((g) => g.logins.some((l) => atuais.has(l)));
-        if (doForm.length !== 1) return null;
-        const card = [...new Set(doForm[0].skills.map((x) => String(x.skill).trim()))];
-        const daCampanha = (key) => [...new Set((matrix[key] || []).map((x) => String(x.skill).trim()).filter(Boolean))];
-        const mesmas = (a, b) => a.length === b.length && a.every((x) => b.indexOf(x) >= 0);
-        const pelasSkills = () => campaignOrder.filter((o) => mesmas(daCampanha(o.key), card)).slice(0, 3);
-        if (!campaign || !matrix[campaign]) return { card: card, mat: null, sugestoes: pelasSkills() };
-        const mat = daCampanha(campaign);
-        const soCard = card.filter((x) => mat.indexOf(x) < 0);
-        const soMatriz = mat.filter((x) => card.indexOf(x) < 0);
-        const igual = !soCard.length && !soMatriz.length;
-        return { card: card, mat: mat, soCard: soCard, soMatriz: soMatriz, igual: igual, sugestoes: igual ? [] : pelasSkills().filter((o) => o.key !== campaign) };
-    }, [cardInfo, logins, campaign, matrix, campaignOrder, otherOn]);
-    // build 63: o mesmo Nº do ID ou logins numa troca já enviada por este navegador (nesta sessão ou guardada para retomar).
-    // Reprovada não conta (ela volta pelo "Corrigir"); logins só contam em troca que ainda aguarda validação.
-    const repeticao = useMemo(() => {
-        const num = String(numero || '').replace(/\D/g, '');
-        const enviadas = trocas.map((t) => ({ ids: Array.isArray(t.ids) ? t.ids.join(',') : String(t.key || ''), numero: String(t.numero || ''), status: t.status,
-            enviadoEm: t.enviadoEm, logins: parseLogins((t.form && t.form.loginsRaw) || '') }));
-        lerPendentes().forEach((p) => {
-            if (!enviadas.some((x) => x.ids === p.ids)) enviadas.push({ ids: p.ids, numero: String(p.numero || '').replace(/\D/g, ''), status: 'pendente', enviadoEm: p.enviadoEm, logins: parseLogins(p.loginsRaw || '') });
-        });
-        const valem = enviadas.filter((t) => t.status !== 'reprovado' && t.status !== 'naoEncontrado');
-        const mesmoId = num ? valem.find((t) => t.numero === num) || null : null;
-        const meus = new Set(logins);
-        let comLogin = null;
-        let repetidos = [];
-        if (meus.size) {
-            for (const t of valem) {
-                if (t.status !== 'pendente' && t.status !== 'semDecisao') continue;
-                const r = t.logins.filter((l) => meus.has(l));
-                if (r.length) { comLogin = t; repetidos = r; break; }
-            }
-        }
-        return { mesmoId: mesmoId, comLogin: comLogin, repetidos: repetidos };
-    }, [numero, trocas, logins]);
-    const horaMin = (ms) => { const d = new Date(Number(ms) || Date.now()); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
-    const avisoLoginsRepetidos = (key) => {
-        const t = repeticao.comLogin;
-        if (!t) return null;
-        const r = repeticao.repetidos;
-        return E_("p", { key: key, className: "ct-card-aviso ct-card-repetido" }, (r.length === 1 ? 'O login ' + r[0] + ' já está' : 'Os logins ' + r.slice(0, 5).join(', ') + (r.length > 5 ? '…' : '') + ' já estão') +
-            ' na troca do ID ' + (t.numero || '—') + ', enviada às ' + horaMin(t.enviadoEm) + ' e ainda aguardando validação. Confira se não é a mesma troca.');
-    };
     // bloco original da matriz, já marcado com o que a ferramenta faz com cada linha
     const annotatedBlocks = useMemo(
       () => (selectedCampaign && selectedCampaign.blocks ? annotateBlocks(selectedCampaign.name, selectedCampaign.blocks) : []),
@@ -3495,20 +3431,19 @@ function SkillSwapTool() {
         setCardInfo({ modo: 'matriz', arquivo: arquivo, sheetName: res.sheetName || '', res: res, total: lista.length, origemTxt: origemTxt, destino: dest ? dest.v : '', match: match,
             limite: res.limite || 0, sobra: res.sobra || [] });
     };
-    // build 64: o que foi colado (ou o arquivo) é um card? Tem DE/PARA, "N LOGINS" ou o tipo do pedido marcado; na outra
-    // matriz, a relação de skills. Lista ou planilha só com logins entra só com os logins (como antes do card).
-    const ehCard = (res) => res.logins.length > 0 && ((otherOn ? (res.grupos || []).length > 0
-        : ((res.destinos || []).length > 0 || (res.origens || []).length > 0)) || res.limite > 0 || Boolean(res.tipo));
-    // build 64: texto novo no campo Logins (digitado ou colado como texto). O que veio do card só continua valendo
-    // enquanto algum login dele estiver no campo.
-    const novoTextoLogins = (v) => {
-        setLoginsRaw(v);
-        setLoginsMsg('');
+    const tirarCard = () => {
+        // build 60: na outra matriz, as skills que vieram do card saem junto
+        if (cardInfo && cardInfo.modo === 'outra' && cardInfo.nSkills > 0) setOtherSkillsRaw('');
+        setCardInfo(null);
+        setLoginsRaw('');
         setLoginsFile(null);
-        if (cardInfo && cardInfo.res) {
-            const doCard = new Set(cardInfo.res.logins || []);
-            if (!parseLogins(v).some((l) => doCard.has(l))) setCardInfo(null);
-        }
+        setLoginsMsg('');
+        setOrigemQuery('');
+        setOrigemNovatos(false);
+        setOrigemRepasse(false);
+        setCampaignQuery('');
+        setCampaign('');
+        lastPicked.current = { query: '', key: '' };
     };
     const handleLoginsFile = async (file) => {
         if (!file) return;
@@ -3523,13 +3458,7 @@ function SkillSwapTool() {
                 setLoginsMsg('Não achei nenhum login em "' + file.name + '". Confira se o arquivo tem uma coluna de logins (de preferência com o cabeçalho "Login").');
                 return;
             }
-            // build 64: arquivo do card preenche como o card; planilha só com logins entra só com os logins
-            if (ehCard(res)) aplicarCard(res, file.name);
-            else {
-                setCardInfo(null);
-                setLoginsRaw(res.logins.join('\n'));
-                setLoginsFile({ name: file.name, how: res.how, sheetName: res.sheetName || '' });
-            }
+            aplicarCard(res, file.name);
         } catch (err) {
             setLoginsFile(null);
             setLoginsMsg('Não consegui ler esse arquivo. Use .xlsx, .xls, .csv ou .txt.');
@@ -3537,14 +3466,38 @@ function SkillSwapTool() {
             setCardLendo(false);
         }
     };
-    // colar no campo Logins: lista de logins, células do Excel, o arquivo copiado no Explorer ou um print (vai para o
-    // Comentário). Build 64 (o campo voltou): as células do card (ou o arquivo do card) também preenchem a origem e o
-    // destino (na outra matriz, as skills), como no build 61.
+    // build 58: colar na área do card: o arquivo (copiado no Explorer) ou as células do card (copiadas do Excel)
+    const handleCardPaste = (e) => {
+        const cd = e.clipboardData;
+        const text = cd ? cd.getData('text') : '';
+        const arquivos = getFilesFromClipboard(cd);
+        const arq = arquivos.find((f) => /\.(xlsx|xlsm|xls|csv|txt|tsv)$/i.test(f.name || '') || /spreadsheet|ms-excel|csv|tab-separated|text\/plain/i.test(f.type || ''));
+        const textoEhNome = Boolean(arq) && /^[^\r\n]*\.(xlsx|xlsm|xls|csv|txt|tsv)$/i.test(String(text).trim());
+        e.preventDefault();
+        if (arq && (!String(text).trim() || textoEhNome)) { handleLoginsFile(arq); return; }
+        if (String(text).trim()) {
+            const rows = String(text).split(/\r?\n/).filter((l) => l.trim() !== '').map((l) => l.split('\t'));
+            const res = extrairCard(rows);
+            if (res.logins.length > 0) { aplicarCard(res, String(text).indexOf('\t') >= 0 ? 'colado do Excel' : 'texto colado'); return; }
+            setLoginsMsg('Não achei logins no que foi colado. Cole o arquivo do card ou copie as células com o cabeçalho.');
+            return;
+        }
+        if (arquivos.length > 0) setLoginsMsg('Não dá para ler esse tipo de arquivo. Use o arquivo do card (.xlsx, .xls, .csv ou .txt).');
+    };
+    const handleCardDrop = (e) => {
+        setCardDrag(false);
+        const files = e.dataTransfer && e.dataTransfer.files;
+        if (files && files.length > 0) {
+            e.preventDefault();
+            handleLoginsFile(files[0]);
+        }
+    };
     const handleLoginsPaste = (e) => {
         const cd = e.clipboardData;
         const text = cd ? cd.getData('text') : '';
         // build 52: células copiadas do Excel (de um arquivo baixado, por exemplo) chegam como TEXTO e também como uma
-        // IMAGEM das células. Se veio texto, vale o texto (a imagem é ignorada).
+        // IMAGEM das células. Antes a imagem era tratada como "arquivo colado" e dava "Não consegui ler esse arquivo".
+        // Agora, se veio texto, vale o texto (a imagem é ignorada).
         const arquivos = getFilesFromClipboard(cd);
         const arqLogins = arquivos.find((f) => /\.(xlsx|xlsm|xls|csv|txt|tsv)$/i.test(f.name || '') || /spreadsheet|ms-excel|csv|tab-separated|text\/plain/i.test(f.type || ''));
         // copiou o ARQUIVO no Explorer: às vezes vem junto, como texto, só o nome (ou o caminho) do arquivo
@@ -3558,26 +3511,24 @@ function SkillSwapTool() {
             }
             // colou uma IMAGEM (print): vai para o bloco de comentário, não para os logins
             const pastedImg = getImageFromClipboard(cd);
-            if (pastedImg && matrix && !otherOn) {
+            if (pastedImg) {
                 e.preventDefault();
-                setLoginsMsg('');
                 handleApprovalFile(pastedImg);
                 return;
             }
             // outro tipo de arquivo (PDF, Word...): não dá para tirar os logins dele
-            if (arquivos.length > 0 || pastedImg) {
+            if (arquivos.length > 0) {
                 e.preventDefault();
                 setLoginsMsg('Não dá para ler logins desse tipo de arquivo. Use .xlsx, .xls, .csv ou .txt, ou abra o arquivo, copie as células dos logins e cole aqui.');
                 return;
             }
         }
-        // colou uma tabela do Excel (várias linhas e colunas): as células do card preenchem como o card; senão, acha a
-        // coluna de logins
+        // colou uma tabela do Excel (várias linhas e colunas): acha a coluna de logins
         if (text && text.indexOf('\t') >= 0) {
             const rows = text.split(/\r?\n/).filter((l) => l.trim() !== '').map((l) => l.split('\t'));
             if (rows.length >= 2 && rows.filter((r) => r.length >= 2).length >= rows.length / 2) {
                 const card = extrairCard(rows);
-                if (ehCard(card)) {
+                if (card.logins.length > 0 && (otherOn ? card.grupos.length > 0 : (card.destinos.length > 0 || card.origens.length > 0))) {
                     e.preventDefault();
                     aplicarCard(card, 'colado do Excel');
                     return;
@@ -3586,10 +3537,8 @@ function SkillSwapTool() {
                 if (res.logins.length > 0) {
                     e.preventDefault();
                     setLoginsMsg('');
-                    setCardInfo(null);
                     setLoginsRaw(res.logins.join('\n'));
                     setLoginsFile({ name: 'colado do Excel', how: res.how, sheetName: '' });
-                    return;
                 }
             }
         }
@@ -3601,7 +3550,9 @@ function SkillSwapTool() {
             const atual = String(ta.value || '');
             const ini = Math.min(ta.selectionStart == null ? atual.length : ta.selectionStart, atual.length);
             const fim = Math.min(ta.selectionEnd == null ? ini : ta.selectionEnd, atual.length);
-            novoTextoLogins(atual.slice(0, ini) + text.replace(/\r\n?/g, '\n') + atual.slice(fim));
+            setLoginsRaw(atual.slice(0, ini) + text.replace(/\r\n?/g, '\n') + atual.slice(fim));
+            setLoginsMsg('');
+            setLoginsFile(null);
         }
     };
     const handleLoginsDrop = (e) => {
@@ -3654,7 +3605,6 @@ function SkillSwapTool() {
     useEffect(() => {
         // Ctrl+V de prints/arquivos em qualquer ponto da página (menos dentro de campos de texto)
         const onPaste = (e) => {
-            if (e.defaultPrevented) return;   // colagem já tratada
             const t = e.target;
             if (t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT')) return;
             if (!matrix || otherOn) return;
@@ -3678,16 +3628,20 @@ function SkillSwapTool() {
                 E("input", { type: "text", value: otherName, onChange: (e) => setOtherName(e.target.value), placeholder: "Qual matriz?", autoComplete: "off", maxLength: 80, className: "ct-other-name ct-input w-full rounded-lg px-3 py-2 text-xs", style: { color: BRAND.dark } }),
                 otherBlocked && E("p", { className: "ct-other-err text-[11px] mt-1.5", style: { color: BRAND.errorText } }, "ALM, TEL e AEC j\u00E1 est\u00E3o na automa\u00E7\u00E3o: carregue a matriz aqui no passo 1 e marque \u201CN\u00E3o\u201D."),
                 !otherBlocked && otherTrim.length < 3 && E("p", { className: "text-[11px] mt-1.5", style: { color: '#8F4E00' } }, "Informe qual \u00E9 a matriz."),
-                E("p", { className: "text-[11px] mt-2", style: { color: '#5F6773' } }, "Sem matriz e sem campanha: no passo 2, cole os logins e as skills.")));
+                E("p", { className: "text-[11px] mt-2", style: { color: '#5F6773' } }, "Sem matriz e sem campanha: no passo 2, o arquivo do card preenche os logins e as skills.")));
     }
     function renderOtherSolicitation() {
         const E = React.createElement;
         const lbl = { className: "ct-label" };
-        // build 64: como antes do arquivo do card: Logins e Skills; solicitante e Nº do ID
         return E("div", { className: "ct-other-grid mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4 ct-step2-grid" },
+            // build 60: o arquivo do card também na outra matriz (preenche os logins e as skills)
+            E("div", { className: "ct-card-full" },
+                E("label", lbl, "Arquivo do card"),
+                renderCardZone()),
             E("div", null,
                 E("label", lbl, "Logins"),
-                renderLoginsBlock()),
+                renderLoginsBlock(),
+                E("p", { className: "text-xs mt-1 h-4", style: { color: '#737B87' } }, logins.length > 0 ? logins.length + (logins.length > 1 ? ' logins \u00FAnicos' : ' login \u00FAnico') : '')),
             E("div", null,
                 E("label", lbl, "Skills"),
                 E("textarea", { value: otherSkillsRaw, onChange: (e) => setOtherSkillsRaw(e.target.value), rows: 4, spellCheck: false, 'aria-label': 'Skills', placeholder: "Cole as skills, uma por linha (ex.: 13869101 ou 13869101;3)", className: "ct-input ct-other-skills w-full rounded-lg p-3 text-sm font-mono resize-none mt-1.5", style: { color: BRAND.dark } }),
@@ -3956,9 +3910,74 @@ function SkillSwapTool() {
                     E("button", { type: "button", className: "ct-split-no ct-btn-sec px-5 py-2 rounded-lg text-sm font-semibold", onClick: () => solicitarValidacao(false) }, "N\u00E3o, enviar tudo junto"),
                     E("button", { type: "button", className: "text-xs underline mt-1", style: { color: '#4E5662' }, onClick: () => setSplitAsk(false) }, "Cancelar"))));
     }
-    // campo Logins (passo 3; na outra matriz, passo 2). Build 64: de volta, no lugar da área "Arquivo do card": cola a
-    // lista de logins ou as células do Excel. As células do card (ou o arquivo copiado) também preenchem a origem e o
-    // destino (na outra matriz, as skills); o que foi lido e os avisos aparecem embaixo do campo.
+    // build 58: área "Arquivo do card" (em cima dos logins, no passo 3). Build 60: também na tela da outra matriz (o card
+    // preenche os logins e as skills)
+    function renderCardZone() {
+        const E = React.createElement;
+        const ci = cardInfo;
+        // logins fora da lista do card ("3 LOGINS": entram só os da lista)
+        const avisoSobra = (c) => (c.sobra && c.sobra.length ? E("p", { key: 'sb', className: "ct-card-aviso" }, 'O card diz ' + c.limite + ' LOGINS: entraram os ' + c.limite + ' da lista. ' +
+            (c.sobra.length === 1 ? 'O login ' + c.sobra[0] + ' está fora da lista do card e não entrou.' : 'Os logins ' + c.sobra.slice(0, 5).join(', ') + (c.sobra.length > 5 ? '…' : '') + ' estão fora da lista do card e não entraram.')) : null);
+        const resumo = (c, partes, extra, avisos) => E("div", { className: "ct-card-res" },
+            E("div", { className: "ct-card-res-h" },
+                E("div", { className: "min-w-0" },
+                    E("p", { className: "ct-card-res-n" }, '✓ ' + c.arquivo + (c.sheetName ? ' (aba ' + c.sheetName + ')' : '')),
+                    E("p", { className: "ct-card-res-m" }, partes.join(' · '))),
+                E("button", { type: "button", onClick: tirarCard, className: "ct-btn-sec ct-btn-xs flex items-center gap-1.5 flex-shrink-0" },
+                    E(RefreshCw, { className: "w-3 h-3", strokeWidth: 2 }), "Trocar")),
+            extra,
+            avisos);
+        if (ci && ci.modo === 'outra') {
+            const grupos = (ci.res && ci.res.grupos) || [];
+            const avisos = [];
+            if (!ci.nSkills) avisos.push(E("p", { key: 'sk', className: "ct-card-aviso" }, 'O card não traz as skills (a relação de skills): cole as skills no campo “Skills”.'));
+            const sb = avisoSobra(ci);
+            if (sb) avisos.push(sb);
+            const partes = [ci.total + (ci.total === 1 ? ' login' : ' logins')];
+            if (ci.nSkills) partes.push(ci.nSkills + (ci.nSkills === 1 ? ' skill' : ' skills'));
+            const rotulo = (g) => g.skills.slice(0, 3).map((x) => x.skill).join(', ') + (g.skills.length > 3 ? ' +' + (g.skills.length - 3) : '') + ' · ' + g.n + (g.n === 1 ? ' login' : ' logins');
+            const extra = grupos.length > 1 && E("div", { className: "ct-card-multi" },
+                E("p", null, 'Este card tem ' + grupos.length + ' perfis de skills diferentes. Faça uma troca de cada vez:'),
+                E("div", { className: "ct-card-opcoes" }, grupos.map((g) => E("button", { key: g.k, type: "button", "aria-pressed": g.k === ci.grupo,
+                    className: (g.k === ci.grupo ? "ct-btn-primary" : "ct-btn-sec") + " ct-card-dest ct-card-perfil", onClick: () => aplicarCard(ci.res, ci.arquivo, g.k, true) }, rotulo(g)))));
+            return resumo(ci, partes, extra, avisos);
+        }
+        if (ci) {
+            const m = ci.match;
+            const avisos = [];
+            const destinos = (ci.res && ci.res.destinos) || [];
+            if (!ci.destino) avisos.push(E("p", { key: 'sd', className: "ct-card-aviso" }, 'O arquivo não traz a campanha destino: escolha no campo “Campanha destino”.'));
+            else if (m && m.tipo === 'abas') avisos.push(E("p", { key: 'ab', className: "ct-card-aviso" }, 'A campanha destino existe em mais de uma aba da matriz: escolha a aba certa no campo “Campanha destino”.'));
+            else if (m && m.tipo === 'parecido') avisos.push(E("div", { key: 'pa', className: "ct-card-aviso" },
+                E("p", null, 'A campanha destino do card (“' + ci.destino + '”) não está igual na matriz. Confira e escolha:'),
+                E("div", { className: "ct-card-opcoes" }, m.lista.map((o) => E("button", { key: o.key, type: "button", className: "ct-btn-sec ct-card-usar", title: 'aba ' + o.sheetName,
+                    onClick: () => { selectCampaign(o); setCardInfo(Object.assign({}, ci, { match: { tipo: 'exato', o: o } })); } }, 'Usar ' + o.name)))));
+            else if (m && m.tipo === 'nao') avisos.push(E("p", { key: 'na', className: "ct-card-aviso" }, 'A campanha destino do card (“' + ci.destino + '”) não está na matriz carregada. Confira se a matriz é a certa ou escolha no campo “Campanha destino”.'));
+            const sb = avisoSobra(ci);
+            if (sb) avisos.push(sb);
+            if (!ci.origemTxt) avisos.push(E("p", { key: 'so', className: "ct-card-aviso" }, 'O arquivo não traz a campanha de origem: preencha o campo (ou marque “Novatos” ou “Repasse”).'));
+            const partes = [ci.total + (ci.total === 1 ? ' login' : ' logins')];
+            if (ci.origemTxt) partes.push('origem: ' + ci.origemTxt);
+            if (ci.destino) partes.push('destino: ' + ci.destino);
+            const extra = destinos.length > 1 && E("div", { className: "ct-card-multi" },
+                E("p", null, 'Este card tem logins para ' + destinos.length + ' campanhas destino. Faça uma troca de cada vez:'),
+                E("div", { className: "ct-card-opcoes" }, destinos.map((d) => E("button", { key: d.v, type: "button", "aria-pressed": d.v === ci.destino,
+                    className: (d.v === ci.destino ? "ct-btn-primary" : "ct-btn-sec") + " ct-card-dest", onClick: () => aplicarCard(ci.res, ci.arquivo, d.v, false) },
+                    d.v + ' · ' + d.n + (d.n === 1 ? ' login' : ' logins')))));
+            return resumo(ci, partes, extra, avisos);
+        }
+        return E("div", {
+            className: "ct-card-zone" + (cardDrag ? " drag" : "") + (cardFoco ? " foco" : ""), tabIndex: 0, role: "button", 'aria-label': 'Arquivo do card',
+            onFocus: () => setCardFoco(true), onBlur: () => setCardFoco(false),
+            onPaste: handleCardPaste,
+            onDragOver: (e) => { if (e.dataTransfer && Array.from(e.dataTransfer.types || []).indexOf('Files') >= 0) { e.preventDefault(); setCardDrag(true); } },
+            onDragLeave: () => setCardDrag(false),
+            onDrop: handleCardDrop },
+            E("span", { className: "ct-card-zone-ico" }, cardLendo ? E("span", { className: "ct-spin ct-spin-dark" }) : E(Upload, { className: "w-5 h-5", strokeWidth: 1.75 })),
+            E("span", { className: "ct-card-zone-t" }, cardLendo ? 'Lendo o arquivo do card…' : (cardFoco ? 'Pronto: aperte Ctrl+V para colar o arquivo do card' : 'Cole aqui o arquivo do card (Ctrl+V) ou arraste')),
+            E("span", { className: "ct-card-zone-s" }, otherOn ? 'Preenche os logins e as skills. ' : 'Preenche os logins, a campanha de origem e a destino. ',
+                E("button", { type: "button", className: "ct-link", onClick: (e) => { e.stopPropagation(); if (loginsInput.current) loginsInput.current.click(); } }, 'Escolher o arquivo')));
+    }
     function renderLoginsBlock() {
         const E = React.createElement;
         const empty = loginsRaw.trim() === '';
@@ -3966,7 +3985,7 @@ function SkillSwapTool() {
             E("div", { className: "ct-logins-wrap" },
                 E("textarea", {
                     value: loginsRaw,
-                    onChange: (e) => novoTextoLogins(e.target.value),
+                    onChange: (e) => { setLoginsRaw(e.target.value); setLoginsMsg(''); setLoginsFile(null); },
                     onPaste: handleLoginsPaste,
                     onDragOver: (e) => {
                         if (e.dataTransfer && Array.from(e.dataTransfer.types || []).indexOf('Files') >= 0) {
@@ -3979,89 +3998,26 @@ function SkillSwapTool() {
                     rows: 4,
                     spellCheck: false,
                     'aria-label': 'Logins',
-                    className: 'ct-input ct-logins w-full rounded-lg p-3 text-sm font-mono resize-none' + (loginsDrag ? ' ct-logins-drag' : ''),
+                    className: 'ct-input ct-logins w-full rounded-lg p-3 text-sm font-mono resize-none'  + (loginsDrag ? ' ct-logins-drag' : ''),
                     style: { color: BRAND.dark },
                 })),
-            E("p", { className: "ct-logins-n text-xs mt-1 h-4", style: { color: '#737B87' } },
-                cardLendo ? 'Lendo o arquivo…' : (logins.length > 0 ? logins.length + (logins.length > 1 ? ' logins \u00FAnicos' : ' login \u00FAnico') : '')),
-            renderLidoDoCard(),
+            E("input", {
+                ref: loginsInput,
+                type: "file",
+                accept: ".xlsx,.xls,.csv,.txt,.tsv",
+                style: { display: 'none' },
+                onChange: (e) => {
+                    const f = e.target.files && e.target.files[0];
+                    if (f) handleLoginsFile(f);
+                    e.target.value = '';
+                },
+            }),
             loginsFile && !empty && !cardInfo && E("div", { className: "ct-logins-ok mt-2 flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs", style: { backgroundColor: BRAND.successBg, border: '1px solid ' + BRAND.successBorder, color: BRAND.successText } },
                 E("span", { className: "truncate", title: loginsFile.name }, '✓ ' + loginsFile.name + (loginsFile.sheetName ? ' (aba ' + loginsFile.sheetName + ')' : '') + ' · ' + loginsFile.how),
                 E("button", { type: "button", onClick: () => { setLoginsRaw(''); setLoginsMsg(''); }, className: "ct-btn-sec ct-btn-xs flex items-center gap-1.5 flex-shrink-0" },
                     E(RefreshCw, { className: "w-3 h-3", strokeWidth: 2 }),
                     "Trocar")),
-            loginsMsg ? E("p", { className: "ct-logins-err text-xs mt-2", style: { color: BRAND.errorText } }, loginsMsg) : null);
-    }
-    // build 64: o que veio do card colado no campo Logins (era o resumo da área do card): tipo do pedido, origem/destino
-    // (ou skills) preenchidos e os avisos (campanha, "N LOGINS", skills do card x matriz, troca repetida). Sem card, só o
-    // aviso de logins numa troca que ainda aguarda validação.
-    function renderLidoDoCard() {
-        const E = React.createElement;
-        const ci = cardInfo;
-        if (!ci || !logins.length) return avisoLoginsRepetidos('rp');
-        const avisoSobra = (c) => (c.sobra && c.sobra.length ? E("p", { key: 'sb', className: "ct-card-aviso" }, 'O card diz ' + c.limite + ' LOGINS: entraram os ' + c.limite + ' da lista. ' +
-            (c.sobra.length === 1 ? 'O login ' + c.sobra[0] + ' está fora da lista do card e não entrou.' : 'Os logins ' + c.sobra.slice(0, 5).join(', ') + (c.sobra.length > 5 ? '…' : '') + ' estão fora da lista do card e não entraram.')) : null);
-        const nomeArq = (c) => (c.arquivo === 'colado do Excel' ? '' : c.arquivo + (c.sheetName ? ' (aba ' + c.sheetName + ')' : ''));
-        const caixa = (partes, extra, avisos) => E("div", { className: "ct-card-res ct-logins-card" },
-            E("p", { className: "ct-card-res-n" }, '✓ Lido do card' + (nomeArq(ci) ? ': ' + nomeArq(ci) : '')),
-            partes.length ? E("p", { className: "ct-card-res-m" }, partes.join(' · ')) : null,
-            extra || null,
-            avisos);
-        if (ci.modo === 'outra') {
-            const grupos = (ci.res && ci.res.grupos) || [];
-            const avisos = [];
-            if (!ci.nSkills) avisos.push(E("p", { key: 'sk', className: "ct-card-aviso" }, 'O card não traz as skills (a relação de skills): cole as skills no campo “Skills”.'));
-            const sb = avisoSobra(ci);
-            if (sb) avisos.push(sb);
-            const repO = avisoLoginsRepetidos('rp');
-            if (repO) avisos.push(repO);
-            const partes = [];
-            if (ci.res && ci.res.tipo) partes.push(ci.res.tipo);
-            if (ci.nSkills) partes.push(ci.nSkills + (ci.nSkills === 1 ? ' skill' : ' skills'));
-            const rotulo = (g) => g.skills.slice(0, 3).map((x) => x.skill).join(', ') + (g.skills.length > 3 ? ' +' + (g.skills.length - 3) : '') + ' · ' + g.n + (g.n === 1 ? ' login' : ' logins');
-            const extra = grupos.length > 1 && E("div", { className: "ct-card-multi" },
-                E("p", null, 'Este card tem ' + grupos.length + ' perfis de skills diferentes. Faça uma troca de cada vez:'),
-                E("div", { className: "ct-card-opcoes" }, grupos.map((g) => E("button", { key: g.k, type: "button", "aria-pressed": g.k === ci.grupo,
-                    className: (g.k === ci.grupo ? "ct-btn-primary" : "ct-btn-sec") + " ct-card-dest ct-card-perfil", onClick: () => aplicarCard(ci.res, ci.arquivo, g.k, true) }, rotulo(g)))));
-            return caixa(partes, extra, avisos);
-        }
-        const m = ci.match;
-        const avisos = [];
-        const destinos = (ci.res && ci.res.destinos) || [];
-        if (!ci.destino) { /* build 64: sem destino no card, escolhe no campo (como antes) */ }
-        else if (m && m.tipo === 'abas') avisos.push(E("p", { key: 'ab', className: "ct-card-aviso" }, 'A campanha destino existe em mais de uma aba da matriz: escolha a aba certa no campo “Campanha destino”.'));
-        else if (m && m.tipo === 'parecido') avisos.push(E("div", { key: 'pa', className: "ct-card-aviso" },
-            E("p", null, 'A campanha destino do card (“' + ci.destino + '”) não está igual na matriz. Confira e escolha:'),
-            E("div", { className: "ct-card-opcoes" }, m.lista.map((o) => E("button", { key: o.key, type: "button", className: "ct-btn-sec ct-card-usar", title: 'aba ' + o.sheetName,
-                onClick: () => { selectCampaign(o); setCardInfo(Object.assign({}, ci, { match: { tipo: 'exato', o: o } })); } }, 'Usar ' + o.name)))));
-        else if (m && m.tipo === 'nao') avisos.push(E("p", { key: 'na', className: "ct-card-aviso" }, 'A campanha destino do card (“' + ci.destino + '”) não está na matriz carregada. Confira se a matriz é a certa ou escolha no campo “Campanha destino”.'));
-        const sb = avisoSobra(ci);
-        if (sb) avisos.push(sb);
-        // build 63: skills do card x matriz (e a campanha que tem exatamente essas skills)
-        const cs = confSkills;
-        const usar = (o) => E("button", { key: o.key, type: "button", className: "ct-btn-sec ct-card-usar ct-card-pelaskill", title: 'aba ' + o.sheetName,
-            onClick: () => { selectCampaign(o); setCardInfo(Object.assign({}, ci, { match: { tipo: 'exato', o: o } })); } }, 'Usar ' + o.name + (o.sheetName ? ' (aba ' + o.sheetName + ')' : ''));
-        if (cs && cs.mat && cs.igual) avisos.push(E("p", { key: 'cs', className: "ct-card-conf" }, '✓ As ' + cs.card.length + (cs.card.length === 1 ? ' skill do card é a mesma' : ' skills do card são as mesmas') + ' da campanha na matriz.'));
-        else if (cs && cs.mat) avisos.push(E("div", { key: 'cs', className: "ct-card-aviso ct-card-skills" },
-            E("p", null, 'As skills do card não batem com a campanha ' + (selectedCampaign ? selectedCampaign.name : '') + ' na matriz.' +
-                (cs.soCard.length ? ' Só no card: ' + cs.soCard.join(', ') + '.' : '') + (cs.soMatriz.length ? ' Só na matriz: ' + cs.soMatriz.join(', ') + '.' : '') +
-                (cs.sugestoes.length ? ' Pelas skills do card, a campanha é:' : ' Confira a campanha (ou se a matriz está atualizada).')),
-            cs.sugestoes.length ? E("div", { className: "ct-card-opcoes" }, cs.sugestoes.map(usar)) : null));
-        else if (cs && cs.sugestoes.length) avisos.push(E("div", { key: 'cs', className: "ct-card-aviso ct-card-skills" },
-            E("p", null, 'Pelas skills do card, a campanha destino é:'),
-            E("div", { className: "ct-card-opcoes" }, cs.sugestoes.map(usar))));
-        const rep = avisoLoginsRepetidos('rp');
-        if (rep) avisos.push(rep);
-        const partes = [];
-        if (ci.res && ci.res.tipo) partes.push(ci.res.tipo);   // build 63: o que o card pede
-        if (ci.origemTxt) partes.push('origem: ' + ci.origemTxt);
-        if (ci.destino) partes.push('destino: ' + ci.destino);
-        const extra = destinos.length > 1 && E("div", { className: "ct-card-multi" },
-            E("p", null, 'Este card tem logins para ' + destinos.length + ' campanhas destino. Faça uma troca de cada vez:'),
-            E("div", { className: "ct-card-opcoes" }, destinos.map((d) => E("button", { key: d.v, type: "button", "aria-pressed": d.v === ci.destino,
-                className: (d.v === ci.destino ? "ct-btn-primary" : "ct-btn-sec") + " ct-card-dest", onClick: () => aplicarCard(ci.res, ci.arquivo, d.v, false) },
-                d.v + ' · ' + d.n + (d.n === 1 ? ' login' : ' logins')))));
-        return caixa(partes, extra, avisos);
+            loginsMsg && E("p", { className: "ct-logins-err text-xs mt-2", style: { color: BRAND.errorText } }, loginsMsg));
     }
     // build 53: com a validação exigida, o template baixa no cartão da troca validada ("Trocas enviadas")
     const canDownload = canGenerate && reqOk && acordoOk && !VALIDATION_REQUIRED;
@@ -4285,10 +4241,7 @@ function SkillSwapTool() {
         return E("div", { className: compact ? "" : "mt-3" },
             E("label", { className: "ct-label" }, "Nº do ID"),
             E("input", { type: "text", value: numero, onChange: (e) => setNumero(e.target.value.replace(/\D/g, '')), inputMode: "numeric", disabled: busy, placeholder: "Ex.: 12345", autoComplete: "off", className: "ct-input w-full rounded-lg px-3 py-2.5 text-sm mt-1.5", style: { color: BRAND.dark } }),
-            E("p", { className: "ct-help mt-1.5" }, "O mesmo número que aparece no assunto do e-mail do chamado."),
-            // build 63: o mesmo Nº do ID numa troca já enviada por este navegador
-            repeticao.mesmoId ? E("p", { className: "ct-id-repetido text-xs mt-1.5", style: { color: '#8F4E00' } }, 'O ID ' + repeticao.mesmoId.numero + ' já foi enviado por aqui às ' +
-                horaMin(repeticao.mesmoId.enviadoEm) + (repeticao.mesmoId.status === 'aprovado' ? ' e já foi validado' : ' e está aguardando validação') + '. Confira se não é a mesma troca.') : null);
+            E("p", { className: "ct-help mt-1.5" }, "O mesmo número que aparece no assunto do e-mail do chamado."));
     }
     // botão "Solicitar validação" + situação do pedido (painel "Resumo da troca")
     function renderValidation() {
@@ -4437,13 +4390,6 @@ function SkillSwapTool() {
                 : acordoRes.barrado ? { tom: 'err', t: 'Leitura do print', s: 'A troca não segue: veja o passo 2' }
                 : !acordoOk ? { tom: 'warn', t: 'Leitura do print', s: 'Confira o aviso no passo 2' }
                 : { tom: 'ok', t: 'Leitura do print', s: '“De acordo” e Nº do ID conferidos' });
-        // build 63: conferências que só avisam
-        if (confSkills && confSkills.mat)
-            itens.push(confSkills.igual ? { tom: 'ok', t: 'Skills do card', s: 'Iguais às da campanha na matriz' }
-                : { tom: 'warn', t: 'Skills do card', s: 'Diferentes da campanha na matriz: veja o passo ' + passoSol });
-        if (repeticao.mesmoId || repeticao.comLogin)
-            itens.push({ tom: 'warn', t: 'Troca repetida?', s: repeticao.mesmoId ? 'O ID ' + repeticao.mesmoId.numero + ' já foi enviado por aqui'
-                : (repeticao.repetidos.length === 1 ? '1 login já está' : repeticao.repetidos.length + ' logins já estão') + ' em outra troca aguardando validação' });
         const temSol = solicitante.trim() !== '';
         const temId = chamadoLink(numero) !== '';
         itens.push((temSol && temId) ? { tom: 'ok', t: 'Solicitante e Nº do ID', s: solicitante.trim() + ' · ID ' + idArqTela }
@@ -4491,7 +4437,7 @@ function SkillSwapTool() {
         React.createElement("div", { className: "ct-band" },
             React.createElement("div", { className: "ct-shell ct-band-in" },
                 React.createElement("h1", { className: "ct-h1" }, "Automação de troca de skills"),
-                React.createElement("p", { className: "ct-lead" }, "Cole os logins, digite a campanha e gere o template pronto pra ferramenta — sem procurar skill por skill na matriz."))),
+                React.createElement("p", { className: "ct-lead" }, "Cole o arquivo do card e gere o template pronto pra ferramenta — logins, origem e destino entram sozinhos, sem procurar skill por skill na matriz."))),
         React.createElement("div", { className: "ct-shell ct-body" },
             React.createElement("div", { className: "ct-grid" },
                 React.createElement("main", { className: "ct-main" },
@@ -4660,11 +4606,14 @@ function SkillSwapTool() {
                         React.createElement("p", { className: "mt-0.5" }, (s2sMin === 1 ? 'Tem mais de uma aprova\u00E7\u00E3o? Junte tudo em um print s\u00F3, com a tela dividida.' : 'Tem mais de duas aprova\u00E7\u00F5es? Junte tudo em um print s\u00F3, com a tela dividida.'))),
                     renderLeitura()),
                 React.createElement("section", { id: "ct-solicitacao", className: 'ct-card transition-opacity ' + (!matrix && !otherOn ? 'opacity-40 pointer-events-none' : '') },
-                    React.createElement(StepHeader, { n: otherOn ? 2 : 3, label: "Solicita\u00E7\u00E3o", done: canGenerate, desc: otherOn ? "Logins, skills, solicitante e o Nº do ID do chamado." : "Logins, campanha de origem e destino, solicitante e o Nº do ID do chamado." }),
+                    React.createElement(StepHeader, { n: otherOn ? 2 : 3, label: "Solicita\u00E7\u00E3o", done: canGenerate, desc: otherOn ? "Cole o arquivo do card: logins e skills entram sozinhos. Falta só o solicitante e o Nº do ID." : "Cole o arquivo do card: logins, origem e destino entram sozinhos. Falta só o solicitante e o Nº do ID." }),
                     otherOn ? renderOtherSolicitation() : (React.createElement("div", { className: "mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4 ct-step2-grid" },
                         React.createElement("div", null,
-                            React.createElement("label", { className: "ct-label" }, "Logins"),
+                            React.createElement("label", { className: "ct-label" }, "Arquivo do card"),
+                            renderCardZone(),
+                            React.createElement("label", { className: "ct-label mt-4" }, "Logins"),
                             renderLoginsBlock(),
+                            React.createElement("p", { className: "text-xs mt-1 h-4", style: { color: '#737B87' } }, logins.length > 0 ? logins.length + (logins.length > 1 ? ' logins únicos' : ' login único') : ''),
                             React.createElement("div", { className: "mt-3" },
                                 React.createElement("label", { className: "ct-label" }, "Nome do solicitante"),
                                 renderSolicitanteSelect())),
