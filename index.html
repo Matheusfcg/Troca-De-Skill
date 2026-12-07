@@ -450,7 +450,9 @@ const BRAND = {
 // no rodapé só pra dar pra conferir rapidinho, num piscar de olhos, se
 // duas cópias do arquivo (por exemplo um download antigo x um novo) são
 // a mesma versão ou não, sem precisar comparar comportamento na mão.
-const BUILD_VERSION = 'build 66';
+// build 71: o build 66 sem a regra da retenção (pedido da Júlia, 07/12). A validação da retenção da ALM ficava no Apps Script
+// (publique o Apps Script build 71 junto) e a aba "AEC RETENÇÃO RESIDENCIAL" não é mais ignorada pelo nome.
+const BUILD_VERSION = 'build 71';
 // Analistas que aparecem na lista "Nome do solicitante" (nome e sobrenome, como estão na planilha de pedidos).
 // Chegou analista novo? É só acrescentar o nome aqui (a lista é mostrada em ordem alfabética).
 const ANALISTAS = [
@@ -798,7 +800,8 @@ function applyDisplayNameOverrides(sheetName, rawCampaigns, rawOrder, rawCollaps
 // necessariamente contendo "OLD", tipo "... - NOVA" em vez disso) — cada
 // nome aqui vira uma aba inteira ignorada, igual ao filtro de "OLD", só
 // que por nome exato em vez de padrão.
-const HIDDEN_SHEET_NAMES = ['AEC RETENÇÃO RESIDENCIAL'];
+// build 71: a aba "AEC RETENÇÃO RESIDENCIAL" saiu desta lista (era a única). Aba oculta no Excel continua fora (abasOcultas).
+const HIDDEN_SHEET_NAMES = [];
 // Campanhas onde o time confirmou que quer TODAS as linhas da planilha,
 // mesmo quando skill e proficiência repetem exatamente — pra essas, a
 // deduplicação (tanto a normal quanto a de "skill com prof diferente")
