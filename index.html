@@ -450,9 +450,8 @@ const BRAND = {
 // no rodapé só pra dar pra conferir rapidinho, num piscar de olhos, se
 // duas cópias do arquivo (por exemplo um download antigo x um novo) são
 // a mesma versão ou não, sem precisar comparar comportamento na mão.
-// build 71: o build 66 sem a regra da retenção (pedido da Júlia, 07/12). A validação da retenção da ALM ficava no Apps Script
-// (publique o Apps Script build 71 junto) e a aba "AEC RETENÇÃO RESIDENCIAL" não é mais ignorada pelo nome.
-const BUILD_VERSION = 'build 71';
+// build 72 (base: build 66): pedido da Júlia de 07/12 (veja o registro_build72.txt).
+const BUILD_VERSION = 'build 72';
 // Analistas que aparecem na lista "Nome do solicitante" (nome e sobrenome, como estão na planilha de pedidos).
 // Chegou analista novo? É só acrescentar o nome aqui (a lista é mostrada em ordem alfabética).
 const ANALISTAS = [
@@ -704,8 +703,8 @@ function normalize(s) {
         .trim();
 }
 // O mesmo nome de campanha pode aparecer em mais de uma aba do arquivo,
-// cada uma com sua própria lista de skills (ex.: "RETENÇÃO PME" existe
-// em 3 abas diferentes de TEL_MATRIZ_OPERADOR, cada uma com uma
+// cada uma com sua própria lista de skills (ex.: a mesma campanha em
+// 3 abas diferentes da TEL_MATRIZ_OPERADOR, cada uma com uma
 // combinação distinta). Por isso a campanha nunca é identificada só pelo
 // nome — a chave carrega a aba junto, então "mesmo nome, aba diferente"
 // vira duas entradas separadas em vez de uma só misturada.
@@ -800,8 +799,7 @@ function applyDisplayNameOverrides(sheetName, rawCampaigns, rawOrder, rawCollaps
 // necessariamente contendo "OLD", tipo "... - NOVA" em vez disso) — cada
 // nome aqui vira uma aba inteira ignorada, igual ao filtro de "OLD", só
 // que por nome exato em vez de padrão.
-// build 71: a aba "AEC RETENÇÃO RESIDENCIAL" saiu desta lista (era a única). Aba oculta no Excel continua fora (abasOcultas).
-const HIDDEN_SHEET_NAMES = [];
+const HIDDEN_SHEET_NAMES = [];   // build 72: vazia (aba oculta no Excel continua fora: abasOcultas)
 // Campanhas onde o time confirmou que quer TODAS as linhas da planilha,
 // mesmo quando skill e proficiência repetem exatamente — pra essas, a
 // deduplicação (tanto a normal quanto a de "skill com prof diferente")
@@ -893,7 +891,7 @@ function readSheetRows(XLSXlib, sheet) {
 }
 
 // Abas ocultas no Excel (build 47): a matriz oficial esconde as versões antigas (ex.: "TEL - PME MÓVEL ANTIGO",
-// "TEL - EMPRESA RESIDENCIAL_ANTES", "CONTROLE_PRE_FCR", "AEC RESIDENCIAL RET" na AEC V179 e na TEL V49). Elas não
+// "TEL - EMPRESA RESIDENCIAL_ANTES" e "CONTROLE_PRE_FCR" na AEC V179 e na TEL V49). Elas não
 // entram, como já acontecia com linha e coluna oculta (senão a mesma campanha aparecia duas vezes, uma delas antiga).
 function abasOcultas(wb) {
   const lista = (wb && wb.Workbook && wb.Workbook.Sheets) || [];
@@ -958,7 +956,7 @@ function buildMatrixFromWorkbook(sheetNames, getSheetRows, ocultas) {
 
     for (const name of sheetOrder) {
       // cada aba mantém sua própria versão da campanha — nome repetido
-      // em outra aba (ex.: "RETENÇÃO PME" no Huawei, no PME MÓVEL e no
+      // em outra aba (ex.: a mesma campanha no Huawei, no PME MÓVEL e no
       // rascunho "leandro") vira uma entrada nova, não um merge com o
       // que já foi lido; dentro da MESMA aba, se o nome já apareceu em
       // outra lane, aí sim continua somando (era o comportamento
@@ -1003,7 +1001,7 @@ function buildMatrixFromWorkbook(sheetNames, getSheetRows, ocultas) {
   const totalSkills = order.reduce((sum, c) => sum + campaigns[c.key].length, 0);
 
   // mapeia nome -> abas onde ele aparece, guardando só os que repetem;
-  // é exatamente o cenário que causava a mistura (ex.: "RETENÇÃO PME"
+  // é exatamente o cenário que causava a mistura (ex.: a mesma campanha
   // em 3 abas diferentes) — mostrar isso de cara ajuda a perceber
   // rascunho/aba antiga esquecida na planilha antes de gerar qualquer coisa
   const nameSheets = {};
@@ -4155,6 +4153,10 @@ function SkillSwapTool() {
                     // build 66: o mesmo para o Retorno
                     origemRetorno: !otherOn && !origemNovatos && !origemRepasse && origemRetorno,
                     acordo: acordoEnvio,
+                    // build 72: a regra desta tela vai junto (mais de 10 logins e S2S, as mesmas da tela): o Apps Script usa
+                    // exatamente esta regra, mesmo numa implantação que ainda não foi atualizada
+                    regra: otherOn ? null : { v: 1, prints: Math.max(isS2SCampaign ? s2sMin : 0, printNeeded ? 1 : 0), exigeNome: printNeeded, s2s: isS2SCampaign,
+                        rotulo: printNeeded ? 'Mais de ' + LOGINS_PRINT_MIN + ' logins' : (isS2SCampaign ? s2sRotulo : ''), texto: '', avisos: [], infos: [] },
                     anexos: (otherOn ? [] : approvalFiles).map((f) => ({ name: f.kind === 'img' ? f.name.replace(/\.[^.\/\\]*$/, '') + '.jpg' : f.name, kind: f.kind, dataUrl: f.dataUrl })),
                 };
                 // text/plain evita o pré-voo de CORS, que o Apps Script não responde
