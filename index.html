@@ -466,7 +466,7 @@ const BRAND = {
 // build 73: o passo 2 é a Solicitação (com o bloco de logins) e o passo 3 é o Comentário (registro_build73.txt).
 // build 74: bloco "Template do card" em cima dos logins (registro_build74.txt).
 // build 75: andamento da validação em tempo real nas Trocas enviadas (precisa do Apps Script build 75; registro_build75.txt).
-const BUILD_VERSION = 'build 76';
+const BUILD_VERSION = 'build 77';
 // Analistas que aparecem na lista "Nome do solicitante" (nome e sobrenome, como estão na planilha de pedidos).
 // Chegou analista novo? É só acrescentar o nome aqui (a lista é mostrada em ordem alfabética).
 const ANALISTAS = [
@@ -545,7 +545,12 @@ const LOGINS_BLOQUEADOS_ALM = new Set([
   'Z427863', 'Z397317', 'Z639536', 'Z625112', 'Z643213', 'Z432923', 'Z565585', 'Z619050', 'Z290040', 'Z646077',
   'Z618515', 'Z426169', 'Z636291', 'Z636322', 'Z601276', 'Z574161', 'Z426988', 'Z532130', 'Z298424', 'Z673073',
   'Z559765', 'Z684153', 'Z531832', 'Z584845', 'Z453938', 'Z684154', 'Z242542', 'Z565576', 'Z433891', 'Z542368',
-  'Z705549', 'Z542340', 'Z543052', 'Z397282', 'Z625165', 'Z559490', 'Z644301', 'Z613199', 'Z557924'
+  'Z705549', 'Z542340', 'Z543052', 'Z397282', 'Z625165', 'Z559490', 'Z644301', 'Z613199', 'Z557924',
+  'Z343678', 'Z446827', 'Z636316', 'Z446398', 'Z644302', 'Z495038', 'Z581605', 'Z619025', 'Z613225', 'Z299297',
+  'Z643261', 'Z637499', 'Z625097', 'Z446810', 'Z505961', 'Z705555', 'Z636360', 'Z463146', 'Z632843', 'Z559513',
+  'Z427876', 'Z583339', 'Z705581', 'Z610541', 'Z446880', 'Z542345', 'Z426058', 'Z557457', 'Z559148', 'Z252282',
+  'Z557459', 'Z224476', 'Z671907', 'Z705585', 'Z576892', 'Z558644', 'Z625105', 'Z671971', 'Z432913', 'Z343679',
+  'Z574553', 'Z559479', 'Z455440', 'Z369347', 'Z559508', 'Z369301', 'Z611342', 'Z618525'
 ]);
 function loginBloqueadoAlm(login) { return LOGINS_BLOQUEADOS_ALM.has(String(login || '').trim().toUpperCase()); }
 // Campanha S2S (no destino ou na origem) exige o "de acordo" por e-mail: prints (imagens) anexados no Comentário
