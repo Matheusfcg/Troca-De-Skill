@@ -466,7 +466,8 @@ const BRAND = {
 // build 73: o passo 2 é a Solicitação (com o bloco de logins) e o passo 3 é o Comentário (registro_build73.txt).
 // build 74: bloco "Template do card" em cima dos logins (registro_build74.txt).
 // build 75: andamento da validação em tempo real nas Trocas enviadas (precisa do Apps Script build 75; registro_build75.txt).
-const BUILD_VERSION = 'build 75';
+// build 76: acompanhamento da validação mais rápido (consulta a cada 3 s, com a aba em segundo plano, trocas em paralelo e timeout).
+const BUILD_VERSION = 'build 76';
 // Analistas que aparecem na lista "Nome do solicitante" (nome e sobrenome, como estão na planilha de pedidos).
 // Chegou analista novo? É só acrescentar o nome aqui (a lista é mostrada em ordem alfabética).
 const ANALISTAS = [
@@ -520,7 +521,8 @@ function juntarAndamento(lista) {
     return a;
 }
 function intervaloStatus(esperaMs) {
-    return esperaMs < 2 * 60000 ? 5000 : (esperaMs < 10 * 60000 ? 15000 : 30000);
+    // build 76: consulta rápida (a decisão já fica no cache do Apps Script, então a resposta é barata)
+    return esperaMs < 10 * 60000 ? 3000 : (esperaMs < 60 * 60000 ? 5000 : 15000);
 }
 // link do chamado no portal do Centro Tático (o Nº do ID vai no fim)
 const CHAMADO_URL = 'https://corpclarobr.sharepoint.com/sites/PORTALCT/Lists/Chamados%20CT/DispForm.aspx?ID=';
@@ -4366,12 +4368,15 @@ function SkillSwapTool() {
     const temPendente = trocas.some((t) => t.status === 'pendente' || t.status === 'semDecisao');
     useEffect(() => {
         if (!temPendente) return;
-        let stop = false, timer = null, ocupado = false;
+        let stop = false, ocupado = false;
         const proxima = {};   // chave da troca -> quando perguntar de novo
         const consultar = async (t) => {
+            // build 76: timeout de 10 s (uma consulta lenta não trava as outras)
+            const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            const to = ctrl ? setTimeout(() => ctrl.abort(), 10000) : null;
             try {
                 const res = await Promise.all(t.ids.map(async (id) => {
-                    const r = await fetch(VALIDATION_URL + '?action=status&id=' + encodeURIComponent(id), { cache: 'no-store' });
+                    const r = await fetch(VALIDATION_URL + '?action=status&id=' + encodeURIComponent(id), { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
                     return r.json();
                 }));
                 if (stop) return;
@@ -4411,40 +4416,51 @@ function SkillSwapTool() {
             } catch (err) {
                 // falha momentânea de rede: tenta de novo no próximo ciclo (depois de 3 falhas seguidas, a troca mostra um aviso)
                 if (!stop) atualizarTroca(t.key, (x) => ({ erroRede: (x.erroRede || 0) + 1 }));
+            } finally {
+                if (to) clearTimeout(to);
             }
         };
         const tick = async () => {
-            if (stop) return;
-            if (!document.hidden && !ocupado) {
-                ocupado = true;
-                try {
-                    const agora = Date.now();
-                    // semDecisao continua sendo verificada (a cada 2 min, só até 24 h): quem validou depois do prazo ainda aparece
-                    const vez = trocasRef.current.filter((t) => (t.status === 'pendente' || (t.status === 'semDecisao' && agora - t.inicio < 24 * 3600000)) && agora >= (proxima[t.key] || 0));
-                    for (const t of vez) {
-                        if (stop) break;
-                        // build 75: alguém mexeu na validação nos últimos 3 min: pergunta a cada 5 s (tempo real)
-                        const ev = t.andamento && Array.isArray(t.andamento.e) && t.andamento.e.length ? Number(t.andamento.e[t.andamento.e.length - 1][0]) : 0;
-                        proxima[t.key] = agora + (t.status === 'semDecisao' ? 120000 : (ev && agora - ev < 180000 ? VALIDATION_POLL_MS : intervaloStatus(agora - t.inicio)));
-                        await consultar(t);   // pergunta ANTES de desistir: se já validaram, não vira "sem decisão"
-                        if (stop) break;
-                        if (agora - t.inicio > VALIDATION_TIMEOUT_MS) atualizarTroca(t.key, (x) => (x.status === 'pendente' ? { status: 'semDecisao' } : {}));
-                    }
-                } finally {
-                    ocupado = false;
-                }
+            if (stop || ocupado) return;
+            ocupado = true;
+            try {
+                const agora = Date.now();
+                // semDecisao continua sendo verificada (a cada 2 min, só até 24 h): quem validou depois do prazo ainda aparece
+                const vez = trocasRef.current.filter((t) => (t.status === 'pendente' || (t.status === 'semDecisao' && agora - t.inicio < 24 * 3600000)) && agora >= (proxima[t.key] || 0));
+                vez.forEach((t) => { proxima[t.key] = agora + (t.status === 'semDecisao' ? 120000 : intervaloStatus(agora - t.inicio)); });
+                // build 76: todas as trocas pendentes são consultadas ao mesmo tempo
+                await Promise.all(vez.map(async (t) => {
+                    await consultar(t);   // pergunta ANTES de desistir: se já validaram, não vira "sem decisão"
+                    if (!stop && agora - t.inicio > VALIDATION_TIMEOUT_MS) atualizarTroca(t.key, (x) => (x.status === 'pendente' ? { status: 'semDecisao' } : {}));
+                }));
+            } finally {
+                ocupado = false;
             }
-            if (!stop) timer = setTimeout(tick, 1000);
         };
+        // build 76: o "relógio" roda num Worker (não é estrangulado com a aba em segundo plano) e a consulta continua mesmo com a aba escondida
+        let worker = null, wurl = '', iv = null;
+        try {
+            wurl = URL.createObjectURL(new Blob(['setInterval(function(){postMessage(1)},1000)'], { type: 'text/javascript' }));
+            worker = new Worker(wurl);
+            worker.onmessage = () => tick();
+        } catch (e) {
+            worker = null;
+            iv = setInterval(tick, 1000);
+        }
         const aoVoltar = () => {
             if (document.hidden || stop) return;
             Object.keys(proxima).forEach((k) => { proxima[k] = 0; });
-            clearTimeout(timer);
             tick();
         };
         document.addEventListener('visibilitychange', aoVoltar);
         tick();
-        return () => { stop = true; clearTimeout(timer); document.removeEventListener('visibilitychange', aoVoltar); };
+        return () => {
+            stop = true;
+            if (iv) clearInterval(iv);
+            if (worker) { try { worker.terminate(); } catch (e) { /* já parou */ } }
+            if (wurl) URL.revokeObjectURL(wurl);
+            document.removeEventListener('visibilitychange', aoVoltar);
+        };
     }, [temPendente]);
     // Nº do ID: campo do passo 2 (Solicitação)
     function renderIdField(compact) {
