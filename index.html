@@ -466,7 +466,7 @@ const BRAND = {
 // build 73: o passo 2 é a Solicitação (com o bloco de logins) e o passo 3 é o Comentário (registro_build73.txt).
 // build 74: bloco "Template do card" em cima dos logins (registro_build74.txt).
 // build 75: andamento da validação em tempo real nas Trocas enviadas (precisa do Apps Script build 75; registro_build75.txt).
-const BUILD_VERSION = 'build 77';
+const BUILD_VERSION = 'build 75';
 // Analistas que aparecem na lista "Nome do solicitante" (nome e sobrenome, como estão na planilha de pedidos).
 // Chegou analista novo? É só acrescentar o nome aqui (a lista é mostrada em ordem alfabética).
 const ANALISTAS = [
@@ -525,34 +525,6 @@ function intervaloStatus(esperaMs) {
 // link do chamado no portal do Centro Tático (o Nº do ID vai no fim)
 const CHAMADO_URL = 'https://corpclarobr.sharepoint.com/sites/PORTALCT/Lists/Chamados%20CT/DispForm.aspx?ID=';
 function chamadoLink(id) { const n = String(id || '').replace(/\D/g, ''); return n ? CHAMADO_URL + n : ''; }
-// build 76: logins BLOQUEADOS na matriz da ALM. Se a matriz carregada for a da ALM (pelo nome do arquivo) e algum login da
-// lista estiver aqui, a ferramenta avisa num pop-up e apaga esses logins da lista para a troca continuar com os demais.
-// Para incluir/tirar um login, é só mexer nesta lista.
-const ALM_MATRIZ_RE = /(^|[^A-Za-z])ALM(AVIVA)?([^A-Za-z]|$)/i;
-const LOGINS_BLOQUEADOS_ALM = new Set([
-  'T7182273', 'Z307559', 'Z582962', 'Z621843', 'Z606313', 'Z671837', 'Z383299', 'Z632817', 'Z377897', 'Z559297',
-  '93128078', 'Z671863', 'Z627468', 'Z548219', '93352691', 'Z627463', 'Z637445', 'Z557402', 'Z610556', 'Z557483',
-  'Z581200', 'Z557608', 'Z557506', 'Z040198', 'Z605963', 'Z611685', 'Z542357', 'Z460617', 'Z541359', 'Z344009',
-  'Z463145', 'Z607137', 'Z460503', 'Z000728', 'Z625119', 'Z705559', 'Z621805', 'Z576268', 'Z095612', 'Z618571',
-  'Z618506', 'Z557524', 'Z179542', 'Z541826', 'Z581195', 'Z090248', 'Z541292', 'Z081465', 'Z444099', 'Z574049',
-  'Z637615', 'Z577701', 'Z225295', 'Z565388', 'Z632834', 'Z611574', 'Z581218', 'Z581221', 'Z407977', 'Z201584',
-  'Z646069', 'Z557947', 'Z185415', 'Z201681', 'Z288074', 'Z235932', 'Z559482', 'Z505618', 'Z611324', 'Z558211',
-  'Z559501', 'Z460569', 'Z446245', 'Z288521', 'Z637621', 'Z425968', 'Z559478', 'Z429452', 'Z532134', 'Z643211',
-  'Z644719', 'Z643256', 'Z705560', 'Z626232', 'Z254270', 'Z426133', 'Z559488', 'Z397404', 'Z543058', 'Z626766',
-  'Z446241', 'Z446189', 'Z618491', 'Z455939', 'Z557454', 'Z705583', 'Z646086', 'Z638085', 'Z601274', 'Z639512',
-  'Z705575', 'Z611310', 'Z644285', 'Z425859', 'Z613227', 'Z559487', 'Z636837', 'Z410755', 'Z611363', 'Z531833',
-  'Z624721', 'Z442502', 'Z369324', 'Z446459', 'Z559505', 'Z559491', 'Z513634', 'Z365080', 'Z442498', 'Z290141',
-  'Z427863', 'Z397317', 'Z639536', 'Z625112', 'Z643213', 'Z432923', 'Z565585', 'Z619050', 'Z290040', 'Z646077',
-  'Z618515', 'Z426169', 'Z636291', 'Z636322', 'Z601276', 'Z574161', 'Z426988', 'Z532130', 'Z298424', 'Z673073',
-  'Z559765', 'Z684153', 'Z531832', 'Z584845', 'Z453938', 'Z684154', 'Z242542', 'Z565576', 'Z433891', 'Z542368',
-  'Z705549', 'Z542340', 'Z543052', 'Z397282', 'Z625165', 'Z559490', 'Z644301', 'Z613199', 'Z557924',
-  'Z343678', 'Z446827', 'Z636316', 'Z446398', 'Z644302', 'Z495038', 'Z581605', 'Z619025', 'Z613225', 'Z299297',
-  'Z643261', 'Z637499', 'Z625097', 'Z446810', 'Z505961', 'Z705555', 'Z636360', 'Z463146', 'Z632843', 'Z559513',
-  'Z427876', 'Z583339', 'Z705581', 'Z610541', 'Z446880', 'Z542345', 'Z426058', 'Z557457', 'Z559148', 'Z252282',
-  'Z557459', 'Z224476', 'Z671907', 'Z705585', 'Z576892', 'Z558644', 'Z625105', 'Z671971', 'Z432913', 'Z343679',
-  'Z574553', 'Z559479', 'Z455440', 'Z369347', 'Z559508', 'Z369301', 'Z611342', 'Z618525'
-]);
-function loginBloqueadoAlm(login) { return LOGINS_BLOQUEADOS_ALM.has(String(login || '').trim().toUpperCase()); }
 // Campanha S2S (no destino ou na origem) exige o "de acordo" por e-mail: prints (imagens) anexados no Comentário
 // (passo 3) antes de pedir a validação e de baixar o template.
 // Quantos prints o "de acordo" exige, conforme a MATRIZ carregada (pelo nome do arquivo):
@@ -3299,9 +3271,6 @@ function SkillSwapTool() {
     };
 
     const logins = useMemo(() => parseLogins(loginsRaw), [loginsRaw]);
-    // build 76: matriz da ALM + logins bloqueados dela (pop-up avisa e apaga). Não vale em "outra matriz".
-    const matrizAlm = !otherOn && ALM_MATRIZ_RE.test(String((meta && meta.fileName) || ''));
-    const loginsBloqueadosAlm = useMemo(() => (matrizAlm ? logins.filter(loginBloqueadoAlm) : []), [logins, matrizAlm]);
     const otherSkills = useMemo(() => parseSkillsInput(otherSkillsRaw), [otherSkillsRaw]);
     // outra matriz: as skills vêm do que o analista digitou; senão, da campanha escolhida
     const campaignSkills = otherOn ? otherSkills : (matrix && campaign ? matrix[campaign] : []);
@@ -4083,22 +4052,6 @@ function SkillSwapTool() {
                 LeituraAcordo.nomes().map((n) => E("option", { key: n, value: n }, n)),
                 E("option", { value: "Outros" }, "Outros")));
     }
-    // build 76: pop-up dos logins bloqueados na matriz da ALM. Só tem o botão: ele apaga os bloqueados e a troca segue com os demais.
-    function apagarBloqueadosAlm() {
-        setLoginsRaw(parseLogins(loginsRaw).filter((l) => !loginBloqueadoAlm(l)).join('\n'));
-    }
-    function renderBloqueioAlm() {
-        if (!loginsBloqueadosAlm.length) return null;
-        const E = React.createElement;
-        const n = loginsBloqueadosAlm.length;
-        return E("div", { className: "ct-modal-bg ct-bloqueio-alm" },
-            E("div", { className: "ct-modal", style: { maxWidth: '26rem' }, role: "dialog", 'aria-label': 'Logins bloqueados na matriz da ALM' },
-                E("div", { className: "ct-modal-ico", style: { backgroundColor: BRAND.errorBg, color: BRAND.errorText } }, '\u2715'),
-                E("p", { className: "text-base font-bold mt-3", style: { color: BRAND.dark } }, n === 1 ? 'Login bloqueado na matriz da ALM' : n + ' logins bloqueados na matriz da ALM'),
-                E("p", { className: "text-sm mt-2", style: { color: '#4E5662' } }, (n === 1 ? 'Esse login foi bloqueado' : 'Esses logins foram bloqueados') + ' e n\u00E3o pode' + (n === 1 ? '' : 'm') + ' fazer troca na matriz da ALM. Vou apagar ' + (n === 1 ? 'ele' : 'eles') + ' da lista para voc\u00EA continuar com a troca.'),
-                E("p", { className: "ct-bloqueio-lista text-xs mt-3 text-left", style: { color: BRAND.errorText, maxHeight: '9rem', overflowY: 'auto', wordBreak: 'break-word', fontFamily: 'monospace' } }, loginsBloqueadosAlm.join('  ')),
-                E("button", { type: "button", onClick: apagarBloqueadosAlm, className: "ct-btn-primary ct-modal-ok text-white px-5 py-2 rounded-lg text-sm font-semibold mt-4" }, 'Apagar e continuar')));
-    }
     function renderSplitAsk() {
         if (!splitAsk) return null;
         const E = React.createElement;
@@ -4860,7 +4813,6 @@ function SkillSwapTool() {
                 React.createElement("span", null, "Centro Tático · Automação de troca de skills"),
                 React.createElement("span", { className: "ct-foot-v" }, BUILD_VERSION))),
         renderSplitAsk(),
-        renderBloqueioAlm(),
         renderAvisoDecisao()));
 }
 const root = ReactDOM.createRoot(document.getElementById('root'));
