@@ -498,7 +498,7 @@ function arrumarNome(s) {
 // (a URL não muda); implantação nova muda a URL e obriga a trocar aqui e no URL_APP_ do .gs.
 const VALIDATION_URL = 'https://script.google.com/macros/s/AKfycbx-CXoUQc-lRz8f47CE7jm-F9NOrctevsXmUEWwauy_jeOY1QXaLiVdXXDaHUT3W6o/exec';
 // tempo máximo esperando a decisão antes de pedir pra verificar de novo
-const VALIDATION_TIMEOUT_MS = 30 * 60 * 1000;
+const VALIDATION_TIMEOUT_MS = 8 * 60 * 60 * 1000; // 8h
 // de quanto em quanto tempo a ferramenta pergunta se já decidiram
 const VALIDATION_POLL_MS = 5000;
 // a consulta começa a cada 5 s e vai espaçando quando a validação demora (10 s depois de 2 min, 20 s depois de 10 min):
@@ -520,7 +520,7 @@ function juntarAndamento(lista) {
     return a;
 }
 function intervaloStatus(esperaMs) {
-    return esperaMs < 2 * 60000 ? VALIDATION_POLL_MS : (esperaMs < 10 * 60000 ? 2 * VALIDATION_POLL_MS : 4 * VALIDATION_POLL_MS);
+    return esperaMs < 2 * 60000 ? 5000 : (esperaMs < 10 * 60000 ? 15000 : 30000);
 }
 // link do chamado no portal do Centro Tático (o Nº do ID vai no fim)
 const CHAMADO_URL = 'https://corpclarobr.sharepoint.com/sites/PORTALCT/Lists/Chamados%20CT/DispForm.aspx?ID=';
@@ -3311,7 +3311,7 @@ function SkillSwapTool() {
         let repetidos = [];
         if (meus.size) {
             for (const t of valem) {
-                if (t.status !== 'pendente' && t.status !== 'semDecisao') continue;
+                const temPendente = trocas.some((t) => t.status === 'pendente' || t.status === 'semDecisao');
                 const r = t.logins.filter((l) => meus.has(l));
                 if (r.length) { comLogin = t; repetidos = r; break; }
             }
@@ -4012,6 +4012,7 @@ function SkillSwapTool() {
                     t.status === 'pendente' && t.andamento ? renderAndamento(t.andamento) : null,
                     t.status === 'reprovado' && t.motivo ? E("p", { className: "ct-troca-mot" }, 'Motivo: ' + t.motivo) : null,
                     t.status === 'pendente' && t.acordo ? E("p", { className: "ct-troca-av" + (t.acordo.atencao ? ' warn' : '') }, t.acordo.resumo) : null,
+                    (t.status === 'pendente' && t.erroRede >= 3) ? E("p", { className: "ct-troca-av warn" }, 'Sem resposta do servidor de validação (tentando de novo). Se já validaram no Teams, aguarde alguns segundos.') : null,
                     t.aviso ? E("p", { className: "ct-troca-av warn" }, t.aviso) : null,
                     t.status === 'aprovado' && E("div", { className: "ct-troca-acoes" },
                         E("button", { type: "button", className: (t.baixado ? "ct-btn-sec ct-btn-xs" : "ct-btn-primary") + " ct-troca-baixar", onClick: () => baixarTroca(t) },
@@ -4259,6 +4260,15 @@ function SkillSwapTool() {
             setSolicitante(solicFinal);
             setOutroOn(false);
         }
+        const recuperarId = async (num, desdeMs, parteEsp) => {
+    try {
+        await new Promise((r) => setTimeout(r, 4000));
+        const r = await fetch(VALIDATION_URL + '?action=numero&n=' + encodeURIComponent(num), { cache: 'no-store' });
+        const jj = await r.json();
+        const p = (jj.pedidos || []).find((x) => x.id && x.status === 'PENDENTE' && Date.parse(x.criadoEm) >= desdeMs - 60000 && String(x.parte || '') === parteEsp);
+        return p ? p.id : '';
+    } catch (e) { return ''; }
+};
         const ids = [];
         const avisos = [];
         // o resultado da leitura dos prints (ou o que o analista indicou) vai junto no pedido, para o validador
@@ -4295,17 +4305,21 @@ function SkillSwapTool() {
                     anexos: (otherOn ? [] : approvalFiles).map((f) => ({ name: f.kind === 'img' ? f.name.replace(/\.[^.\/\\]*$/, '') + '.jpg' : f.name, kind: f.kind, dataUrl: f.dataUrl })),
                 };
                 // text/plain evita o pré-voo de CORS, que o Apps Script não responde
-                const resp = await fetch(VALIDATION_URL, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify(payload),
-                });
-                const j = await resp.json();
-                if (!j || !j.id) {
-                    const recusa = new Error((j && j.erro) || 'resposta sem id');
-                    recusa.servidor = Boolean(j && j.erro);
-                    throw recusa;
-                }
+               const t0 = Date.now();
+let j;
+try {
+    const resp = await fetch(VALIDATION_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload),
+    });
+    j = await resp.json();
+} catch (eNet) {
+    const rec = await recuperarId(numero.replace(/\D/g, ''), t0, chunks.length > 1 ? (k + 1) + ' de ' + chunks.length : '');
+    if (!rec) throw eNet;
+    j = { id: rec };
+    avisos.push('a resposta do servidor falhou, mas o pedido foi encontrado e está sendo acompanhado');
+}
                 ids.push(j.id);
                 if (j.teamsErro) avisos.push((chunks.length > 1 ? 'parte ' + (k + 1) + ': ' : '') + 'o aviso no Teams falhou (' + j.teamsErro + '). Envie este link ao grupo: ' + j.link);
                 if (j.printErro) avisos.push('algum anexo do comentário não foi salvo (' + j.printErro + ')');
@@ -4354,6 +4368,7 @@ function SkillSwapTool() {
                     const r = await fetch(VALIDATION_URL + '?action=status&id=' + encodeURIComponent(id), { cache: 'no-store' });
                     return r.json();
                 }));
+                if (t.erroRede) atualizarTroca(t.key, { erroRede: 0 });
                 if (stop) return;
                 // build 75: andamento da validação (só muda a tela quando muda alguma coisa)
                 const and = juntarAndamento(res.map((j) => j && j.andamento));
@@ -4388,7 +4403,7 @@ function SkillSwapTool() {
                 }
                 if (apr.length !== (t.prog || 0)) atualizarTroca(t.key, { prog: apr.length });
             } catch (err) {
-                // falha momentânea de rede: tenta de novo no próximo ciclo
+              atualizarTroca(t.key, (x) => ({ erroRede: (x.erroRede || 0) + 1 }));
             }
         };
         const tick = async () => {
@@ -4397,15 +4412,15 @@ function SkillSwapTool() {
                 ocupado = true;
                 try {
                     const agora = Date.now();
-                    const vez = trocasRef.current.filter((t) => t.status === 'pendente' && agora >= (proxima[t.key] || 0));
-                    for (const t of vez) {
-                        if (stop) break;
-                        if (agora - t.inicio > VALIDATION_TIMEOUT_MS) { atualizarTroca(t.key, { status: 'semDecisao' }); continue; }
-                        // build 75: alguém mexeu na validação nos últimos 3 min: pergunta a cada 5 s (tempo real)
-                        const ev = t.andamento && Array.isArray(t.andamento.e) && t.andamento.e.length ? Number(t.andamento.e[t.andamento.e.length - 1][0]) : 0;
-                        proxima[t.key] = agora + (ev && agora - ev < 180000 ? VALIDATION_POLL_MS : intervaloStatus(agora - t.inicio));
-                        await consultar(t);
-                    }
+                    const vez = trocasRef.current.filter((t) => (t.status === 'pendente' || t.status === 'semDecisao') && agora >= (proxima[t.key] || 0));
+for (const t of vez) {
+    if (stop) break;
+    const ev = t.andamento && Array.isArray(t.andamento.e) && t.andamento.e.length ? Number(t.andamento.e[t.andamento.e.length - 1][0]) : 0;
+    proxima[t.key] = agora + (t.status === 'semDecisao' ? 60000 : (ev && agora - ev < 180000 ? VALIDATION_POLL_MS : intervaloStatus(agora - t.inicio)));
+    await consultar(t);                       // pergunta ANTES de desistir
+    if (stop) break;
+    if (agora - t.inicio > VALIDATION_TIMEOUT_MS) atualizarTroca(t.key, (x) => (x.status === 'pendente' ? { status: 'semDecisao' } : {}));
+}
                 } finally {
                     ocupado = false;
                 }
