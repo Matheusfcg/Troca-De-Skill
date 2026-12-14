@@ -467,7 +467,7 @@ const BRAND = {
 // build 74: bloco "Template do card" em cima dos logins (registro_build74.txt).
 // build 75: andamento da validação em tempo real nas Trocas enviadas (precisa do Apps Script build 75; registro_build75.txt).
 // build 76: acompanhamento da validação mais rápido (consulta a cada 3 s, com a aba em segundo plano, trocas em paralelo e timeout).
-const BUILD_VERSION = 'build 76';
+const BUILD_VERSION = 'build 78';
 // Analistas que aparecem na lista "Nome do solicitante" (nome e sobrenome, como estão na planilha de pedidos).
 // Chegou analista novo? É só acrescentar o nome aqui (a lista é mostrada em ordem alfabética).
 const ANALISTAS = [
@@ -497,7 +497,7 @@ function arrumarNome(s) {
 // Implantação do Apps Script usada pela ferramenta E pelos links do Teams (a mesma URL fica em URL_APP_ no .gs).
 // Build 61: implantação nova em 30/11/2026 (Versão 27, código AKfycbx-...). Antes: AKfycbyv... (build 51) e AKfycbwYLm... (build 45). Para atualizar o código, edite ESTA implantação e escolha "Nova versão"
 // (a URL não muda); implantação nova muda a URL e obriga a trocar aqui e no URL_APP_ do .gs.
-const VALIDATION_URL = 'https://script.google.com/macros/s/AKfycbx-CXoUQc-lRz8f47CE7jm-F9NOrctevsXmUEWwauy_jeOY1QXaLiVdXXDaHUT3W6o/exec';
+const VALIDATION_URL = 'https://script.google.com/macros/s/AKfycbxwZsRShugwQB33Uo5t06FV3WcgMlbH8ex7MpvmGfJ9QPHGqnNAUJ86GdB7hU2SRlf0/exec';
 // tempo máximo esperando a decisão antes de pedir pra verificar de novo
 const VALIDATION_TIMEOUT_MS = 8 * 60 * 60 * 1000;
 // de quanto em quanto tempo a ferramenta pergunta se já decidiram
@@ -3113,6 +3113,8 @@ function SkillSwapTool() {
     const [origemRepasse, setOrigemRepasse] = useState(false);
     // build 66: "Retorno" (sem campanha de origem), com a mesma regra do Novatos e do Repasse
     const [origemRetorno, setOrigemRetorno] = useState(false);
+    // build 79: "Madrugada" (sem campanha de origem), com a mesma regra do Repasse
+    const [origemMadrugada, setOrigemMadrugada] = useState(false);
     const [showOrigemSug, setShowOrigemSug] = useState(false);
     const [showBlocks, setShowBlocks] = useState(false);
     // envio da troca que está no formulário: idle | sending | error. Build 53: enviada, a troca vira um cartão em
@@ -3192,7 +3194,7 @@ function SkillSwapTool() {
         // nos cartões delas, sem mudar nada)
         setValState((v) => (v === 'error' ? 'idle' : v));
         setValMsg('');
-    }, [campaign, loginsRaw, solicitante, approvalFiles, comment, otherOn, otherName, otherSkillsRaw, numero, origemQuery, origemNovatos, origemRepasse, origemRetorno]);
+    }, [campaign, loginsRaw, solicitante, approvalFiles, comment, otherOn, otherName, otherSkillsRaw, numero, origemQuery, origemNovatos, origemRepasse, origemRetorno, origemMadrugada]);
     useEffect(() => {
         // começou a próxima troca: some o aviso "Pedido ... enviado" (o nome do solicitante continua depois do envio)
         if (campaign || loginsRaw.trim() || numero || approvalFiles.length > 0 || comment.trim()) setAvisoEnvio('');
@@ -3337,9 +3339,10 @@ function SkillSwapTool() {
     // S2S: só libera pedir validação / baixar com os prints do "de acordo" anexados (1 na matriz TEL, 2 nas demais)
     const origemTxt = origemQuery.trim();
     // sem campanha de origem: "Novatos" ou "Repasse" (build 47)
-    const origemSem = origemNovatos || origemRepasse || origemRetorno;
+    const origemSem = origemNovatos || origemRepasse || origemRetorno || origemMadrugada;
     const ORIGEM_REPASSE_TXT = 'Repasse (sem campanha de origem)';
     const ORIGEM_RETORNO_TXT = 'Retorno (sem campanha de origem)';   // build 66
+    const ORIGEM_MADRUGADA_TXT = 'Madrugada (sem campanha de origem)';   // build 79
     const origemS2S = !otherOn && !origemSem && isS2S(origemTxt);
     // origem obrigatória (em "outra matriz" não se aplica); em branco só com "Novatos" ou "Repasse"
     const origemOk = otherOn || origemSem || origemTxt.length >= 3;
@@ -3511,14 +3514,16 @@ function SkillSwapTool() {
         if (origens.length) {
             const vs = origens.map((o) => o.v);
             if (vs.every((v) => /^novat/.test(normalize(v)))) {
-                setOrigemNovatos(true); setOrigemRepasse(false); setOrigemRetorno(false); setOrigemQuery(''); origemTxt = 'Novatos';
+                setOrigemNovatos(true); setOrigemRepasse(false); setOrigemRetorno(false); setOrigemMadrugada(false); setOrigemQuery(''); origemTxt = 'Novatos';
             } else if (vs.every((v) => /^repasse/.test(normalize(v)))) {
-                setOrigemRepasse(true); setOrigemNovatos(false); setOrigemRetorno(false); setOrigemQuery(''); origemTxt = 'Repasse';
+                setOrigemRepasse(true); setOrigemNovatos(false); setOrigemRetorno(false); setOrigemMadrugada(false); setOrigemQuery(''); origemTxt = 'Repasse';
             } else if (vs.every((v) => /^retorno/.test(normalize(v)))) {
-                setOrigemRetorno(true); setOrigemNovatos(false); setOrigemRepasse(false); setOrigemQuery(''); origemTxt = 'Retorno';   // build 66
+                setOrigemRetorno(true); setOrigemNovatos(false); setOrigemRepasse(false); setOrigemMadrugada(false); setOrigemQuery(''); origemTxt = 'Retorno';   // build 66
+            } else if (vs.every((v) => /^madrugada/.test(normalize(v)))) {
+                setOrigemMadrugada(true); setOrigemNovatos(false); setOrigemRepasse(false); setOrigemRetorno(false); setOrigemQuery(''); origemTxt = 'Madrugada';   // build 79
             } else {
                 origemTxt = vs.slice(0, 3).join(' / ') + (vs.length > 3 ? ' (+' + (vs.length - 3) + ')' : '');
-                setOrigemNovatos(false); setOrigemRepasse(false); setOrigemRetorno(false); setOrigemQuery(origemTxt);
+                setOrigemNovatos(false); setOrigemRepasse(false); setOrigemRetorno(false); setOrigemMadrugada(false); setOrigemQuery(origemTxt);
             }
             setShowOrigemSug(false);
         }
@@ -3841,7 +3846,7 @@ function SkillSwapTool() {
             enviadoEm: p.enviadoEm || agora, inicio: agora, status: 'pendente', prog: 0, validador: '', motivo: '',
             arquivos: arquivosTemplate(lista, skills, p.numero, rotulo, partes > 1), baixado: false, acordo: p.acordoInfo || null, aviso: '', retomado: true,
             form: { otherOn: Boolean(p.otherOn), otherName: p.otherName || '', otherSkillsRaw: p.otherSkillsRaw || '', campaign: p.campaign || '', campaignQuery: p.campaignQuery || '',
-                origemQuery: p.origemQuery || '', origemNovatos: Boolean(p.origemNovatos), origemRepasse: Boolean(p.origemRepasse), origemRetorno: Boolean(p.origemRetorno), loginsRaw: p.loginsRaw || '',
+                origemQuery: p.origemQuery || '', origemNovatos: Boolean(p.origemNovatos), origemRepasse: Boolean(p.origemRepasse), origemRetorno: Boolean(p.origemRetorno), origemMadrugada: Boolean(p.origemMadrugada), loginsRaw: p.loginsRaw || '',
                 solicitante: p.solicitante || '', numero: p.numero || '', comment: p.comment || '' },
         };
         setTrocas((l) => [item].concat(l.filter((t) => t.key !== item.key)));
@@ -3912,6 +3917,7 @@ function SkillSwapTool() {
         setOrigemNovatos(Boolean(f.origemNovatos));
         setOrigemRepasse(Boolean(f.origemRepasse) && !f.origemNovatos);
         setOrigemRetorno(Boolean(f.origemRetorno) && !f.origemNovatos && !f.origemRepasse);
+        setOrigemMadrugada(Boolean(f.origemMadrugada) && !f.origemNovatos && !f.origemRepasse && !f.origemRetorno);
         setShowOrigemSug(false);
         setLoginsRaw(f.loginsRaw || '');
         setCardInfo(null);
@@ -3968,7 +3974,7 @@ function SkillSwapTool() {
             const tipo = String(x[1] || ''), quem = String(x[2] || '');
             if (!ROT[tipo]) return;
             const ult = linhas[linhas.length - 1];
-            if (tipo === 'abriu' && ult && ult.tipo === 'abriu') { ult.vezes++; return; }   // aberturas seguidas: uma linha só
+            if (tipo === 'abriu' && ult && ult.tipo === 'abriu' && ult.quem === quem) { ult.vezes++; return; }   // aberturas seguidas: uma linha só
             linhas.push({ tipo, quem, quando: x[0], vezes: 1 });
         });
         const n = Number(a.n) || 0;
@@ -4012,6 +4018,7 @@ function SkillSwapTool() {
                     E("p", { className: "ct-troca-m" }, det),
                     E("p", { className: "ct-troca-st" }, st.txt),
                     t.status === 'pendente' && t.andamento ? renderAndamento(t.andamento) : null,
+                    (t.status === 'pendente' && !t.andamento && t.semAndamento) ? E("p", { className: "ct-troca-av warn" }, 'O Apps Script desta ferramenta não está enviando o andamento da validação. Publique o codigo.gs mais recente (Nova versão) na implantação que termina em ' + VALIDATION_URL.replace(/\/exec.*$/, '').slice(-8) + '.') : null,
                     t.status === 'reprovado' && t.motivo ? E("p", { className: "ct-troca-mot" }, 'Motivo: ' + t.motivo) : null,
                     t.status === 'pendente' && t.acordo ? E("p", { className: "ct-troca-av" + (t.acordo.atencao ? ' warn' : '') }, t.acordo.resumo) : null,
                     (t.status === 'pendente' && t.erroRede >= 3) ? E("p", { className: "ct-troca-av warn" }, 'Sem resposta do servidor de validação (tentando de novo). Se já validaram no Teams, aguarde alguns segundos.') : null,
@@ -4293,13 +4300,15 @@ function SkillSwapTool() {
                     parte: chunks.length > 1 ? (k + 1) + '/' + chunks.length : '',
                     totalLogins: logins.length,
                     outraMatriz: otherOn ? otherTrim : '',
-                    origem: (otherOn || origemNovatos) ? '' : (origemRepasse ? ORIGEM_REPASSE_TXT : origemRetorno ? ORIGEM_RETORNO_TXT : origemTxt),
+                    origem: (otherOn || origemNovatos) ? '' : (origemRepasse ? ORIGEM_REPASSE_TXT : origemRetorno ? ORIGEM_RETORNO_TXT : origemMadrugada ? ORIGEM_MADRUGADA_TXT : origemTxt),
                     origemNovatos: !otherOn && origemNovatos,
                     // build 50: o Apps Script tira o Repasse da regra do "de acordo" por este campo (o texto da origem
                     // continua indo, para um Apps Script ainda não atualizado aceitar o pedido)
                     origemRepasse: !otherOn && !origemNovatos && origemRepasse,
                     // build 66: o mesmo para o Retorno
                     origemRetorno: !otherOn && !origemNovatos && !origemRepasse && origemRetorno,
+                    // build 79: o mesmo para a Madrugada
+                    origemMadrugada: !otherOn && !origemNovatos && !origemRepasse && !origemRetorno && origemMadrugada,
                     acordo: acordoEnvio,
                     // build 72: a regra desta tela vai junto (mais de 10 logins e S2S, as mesmas da tela): o Apps Script usa
                     // exatamente esta regra, mesmo numa implantação que ainda não foi atualizada
@@ -4345,12 +4354,12 @@ function SkillSwapTool() {
                 acordo: acordoEnvio ? { resumo: acordoRes.resumo, atencao: Boolean(acordoRes.atencao) } : null,
                 aviso: avisos.length ? 'Atenção: o pedido foi registrado, mas ' + avisos.join(' · ') : '',
                 form: { otherOn: otherOn, otherName: otherName, otherSkillsRaw: otherSkillsRaw, campaign: campaign, campaignQuery: campaignQuery, origemQuery: origemQuery,
-                    origemNovatos: origemNovatos, origemRepasse: origemRepasse, origemRetorno: origemRetorno, loginsRaw: loginsRaw, solicitante: solicFinal, numero: numero, comment: comment },
+                    origemNovatos: origemNovatos, origemRepasse: origemRepasse, origemRetorno: origemRetorno, origemMadrugada: origemMadrugada, loginsRaw: loginsRaw, solicitante: solicFinal, numero: numero, comment: comment },
             };
             setTrocas((l) => [nova].concat(l.filter((t) => t.key !== chave)));
             guardarPendente({ v: 1, ids: ids.join(','), parts: chunks.length, enviadoEm: Date.now(), numero, solicitante: solicFinal, loginsRaw, comment,
                 otherOn, otherName, otherSkillsRaw, campaign, campaignQuery, campNome: selectedCampaign ? selectedCampaign.name : '',
-                aba: selectedCampaign ? selectedCampaign.sheetName : '', origemQuery, origemNovatos, origemRepasse, origemRetorno, arquivo: meta ? meta.fileName : '',
+                aba: selectedCampaign ? selectedCampaign.sheetName : '', origemQuery, origemNovatos, origemRepasse, origemRetorno, origemMadrugada, arquivo: meta ? meta.fileName : '',
                 nLogins: logins.length, impressao: impressaoTemplate(logins, campaignSkills),
                 acordoInfo: acordoEnvio ? { resumo: acordoRes.resumo, atencao: Boolean(acordoRes.atencao) } : null });
             setPendentes(lerPendentes());
@@ -4383,6 +4392,9 @@ function SkillSwapTool() {
                 if (t.erroRede) atualizarTroca(t.key, { erroRede: 0 });
                 // build 75: andamento da validação (só muda a tela quando muda alguma coisa)
                 const and = juntarAndamento(res.map((j) => j && j.andamento));
+                // build 77: servidor que responde PENDENTE sem o campo "andamento" = Apps Script desatualizado (a troca avisa)
+                const semAnd = !and && res.length > 0 && res.every((j) => j && j.status === 'PENDENTE');
+                if (semAnd !== Boolean(t.semAndamento)) atualizarTroca(t.key, { semAndamento: semAnd });
                 if (and) {
                     const chave = JSON.stringify(and);
                     if (chave !== (t.andamentoChave || '')) atualizarTroca(t.key, { andamento: and, andamentoChave: chave });
@@ -4525,6 +4537,7 @@ function SkillSwapTool() {
         setOrigemNovatos(false);
         setOrigemRepasse(false);
         setOrigemRetorno(false);
+        setOrigemMadrugada(false);
         setShowOrigemSug(false);
         setNumero('');
         setValState('idle');
@@ -4735,20 +4748,23 @@ function SkillSwapTool() {
                                 React.createElement("label", { className: "ct-label" }, "Campanha de origem"),
                                 React.createElement("div", { className: "relative mt-1.5" },
                                     React.createElement(Search, { className: "w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none", style: { color: '#9AA1AB' }, strokeWidth: 1.75 }),
-                                    React.createElement("input", { type: "text", value: origemQuery, disabled: origemSem, onChange: (e) => { setOrigemQuery(e.target.value); setShowOrigemSug(true); }, onFocus: () => setShowOrigemSug(true), onBlur: () => setTimeout(() => setShowOrigemSug(false), 120), onKeyDown: (e) => { if (e.key === 'Escape' || e.key === 'Enter') setShowOrigemSug(false); }, placeholder: origemNovatos ? "Novatos: sem campanha de origem" : origemRepasse ? "Repasse: sem campanha de origem" : origemRetorno ? "Retorno: sem campanha de origem" : "De qual campanha os logins saem?", autoComplete: "off", 'aria-label': 'Campanha de origem', className: "ct-input w-full rounded-lg pl-9 pr-3 py-3 text-sm", style: { color: BRAND.dark } }),
+                                    React.createElement("input", { type: "text", value: origemQuery, disabled: origemSem, onChange: (e) => { setOrigemQuery(e.target.value); setShowOrigemSug(true); }, onFocus: () => setShowOrigemSug(true), onBlur: () => setTimeout(() => setShowOrigemSug(false), 120), onKeyDown: (e) => { if (e.key === 'Escape' || e.key === 'Enter') setShowOrigemSug(false); }, placeholder: origemNovatos ? "Novatos: sem campanha de origem" : origemRepasse ? "Repasse: sem campanha de origem" : origemRetorno ? "Retorno: sem campanha de origem" : origemMadrugada ? "Madrugada: sem campanha de origem" : "De qual campanha os logins saem?", autoComplete: "off", 'aria-label': 'Campanha de origem', className: "ct-input w-full rounded-lg pl-9 pr-3 py-3 text-sm", style: { color: BRAND.dark } }),
                                     showOrigemSug && origemSugestoes.length > 0 && !(origemSugestoes.length === 1 && normalize(origemSugestoes[0].name) === normalize(origemTxt)) && React.createElement("div", { className: "ct-pop absolute z-10 mt-1 w-full max-h-56 overflow-y-auto" }, origemSugestoes.map((item) => React.createElement("button", { key: item.key, type: "button", onMouseDown: () => { setOrigemQuery(item.name); setShowOrigemSug(false); }, className: "ct-suggestion ct-origem-sug w-full flex items-center justify-between gap-2 text-left px-3 py-2 text-sm border-b border-stone-100 last:border-0", style: { color: BRAND.dark } },
                                         React.createElement("span", { className: "truncate" }, item.name),
                                         isS2S(item.name) ? React.createElement("span", { className: "ct-chip flex-shrink-0" }, "S2S") : null)))),
                                 React.createElement("div", { className: "ct-check-row mt-2" },
                                     React.createElement("label", { className: "ct-check" },
-                                        React.createElement("input", { type: "checkbox", className: "ct-novatos", checked: origemNovatos, onChange: (e) => { setOrigemNovatos(e.target.checked); setShowOrigemSug(false); if (e.target.checked) { setOrigemRepasse(false); setOrigemRetorno(false); setOrigemQuery(''); } } }),
+                                        React.createElement("input", { type: "checkbox", className: "ct-novatos", checked: origemNovatos, onChange: (e) => { setOrigemNovatos(e.target.checked); setShowOrigemSug(false); if (e.target.checked) { setOrigemRepasse(false); setOrigemRetorno(false); setOrigemMadrugada(false); setOrigemQuery(''); } } }),
                                         React.createElement("span", null, "Novatos")),
                                     React.createElement("label", { className: "ct-check" },
-                                        React.createElement("input", { type: "checkbox", className: "ct-repasse", checked: origemRepasse, onChange: (e) => { setOrigemRepasse(e.target.checked); setShowOrigemSug(false); if (e.target.checked) { setOrigemNovatos(false); setOrigemRetorno(false); setOrigemQuery(''); } } }),
+                                        React.createElement("input", { type: "checkbox", className: "ct-repasse", checked: origemRepasse, onChange: (e) => { setOrigemRepasse(e.target.checked); setShowOrigemSug(false); if (e.target.checked) { setOrigemNovatos(false); setOrigemRetorno(false); setOrigemMadrugada(false); setOrigemQuery(''); } } }),
                                         React.createElement("span", null, "Repasse")),
                                     React.createElement("label", { className: "ct-check" },
-                                        React.createElement("input", { type: "checkbox", className: "ct-retorno", checked: origemRetorno, onChange: (e) => { setOrigemRetorno(e.target.checked); setShowOrigemSug(false); if (e.target.checked) { setOrigemNovatos(false); setOrigemRepasse(false); setOrigemQuery(''); } } }),
-                                        React.createElement("span", null, "Retorno")))),
+                                        React.createElement("input", { type: "checkbox", className: "ct-retorno", checked: origemRetorno, onChange: (e) => { setOrigemRetorno(e.target.checked); setShowOrigemSug(false); if (e.target.checked) { setOrigemNovatos(false); setOrigemRepasse(false); setOrigemMadrugada(false); setOrigemQuery(''); } } }),
+                                        React.createElement("span", null, "Retorno")),
+                                    React.createElement("label", { className: "ct-check" },
+                                        React.createElement("input", { type: "checkbox", className: "ct-madrugada", checked: origemMadrugada, onChange: (e) => { setOrigemMadrugada(e.target.checked); setShowOrigemSug(false); if (e.target.checked) { setOrigemNovatos(false); setOrigemRepasse(false); setOrigemRetorno(false); setOrigemQuery(''); } } }),
+                                        React.createElement("span", null, "Madrugada")))),
                             !otherOn && React.createElement("div", null, React.createElement("label", { className: "ct-label" }, "Campanha destino"),
                             React.createElement("div", { className: "relative mt-1.5" },
                                 React.createElement(Search, { className: "w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none", style: { color: '#9AA1AB' }, strokeWidth: 1.75 }),
