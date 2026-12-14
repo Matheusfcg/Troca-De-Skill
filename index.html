@@ -286,6 +286,8 @@ select.ct-input{-webkit-appearance:none;appearance:none;background-image:url("da
 .ct-troca-and-l li{overflow-wrap:anywhere}
 .ct-and-t{display:inline-block;min-width:38px;margin-right:2px;font-variant-numeric:tabular-nums;color:var(--ink-3)}
 .ct-and-nome{font-weight:600;color:var(--ink)}
+/* build 80: passo a passo; o que ninguém fez ainda fica apagado */
+.ct-troca-and-l li.ct-and-wait{color:var(--ink-4)}
 .ct-troca-av.warn{color:var(--warn-t)}
 .ct-troca-acoes{margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .ct-troca .ct-btn-primary{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:8px;font-size:12.5px;font-weight:600;color:#fff}
@@ -467,7 +469,7 @@ const BRAND = {
 // build 74: bloco "Template do card" em cima dos logins (registro_build74.txt).
 // build 75: andamento da validação em tempo real nas Trocas enviadas (precisa do Apps Script build 75; registro_build75.txt).
 // build 76: acompanhamento da validação mais rápido (consulta a cada 3 s, com a aba em segundo plano, trocas em paralelo e timeout).
-const BUILD_VERSION = 'build 78';
+const BUILD_VERSION = 'build 80';
 // Analistas que aparecem na lista "Nome do solicitante" (nome e sobrenome, como estão na planilha de pedidos).
 // Chegou analista novo? É só acrescentar o nome aqui (a lista é mostrada em ordem alfabética).
 const ANALISTAS = [
@@ -517,7 +519,7 @@ function juntarAndamento(lista) {
         a.e = a.e.concat(Array.isArray(x.e) ? x.e : []);
     });
     a.e.sort((p, q) => Number(p[0]) - Number(q[0]));
-    a.e = a.e.slice(-15);
+    a.e = a.e.slice(-30);
     return a;
 }
 function intervaloStatus(esperaMs) {
@@ -3967,22 +3969,37 @@ function SkillSwapTool() {
             } catch (e) { return ''; }
         };
         const eventos = Array.isArray(a.e) ? a.e : [];
-        if (!Number(a.n) && !eventos.length) return E("p", { className: "ct-troca-and ct-troca-and-0" }, 'Ninguém abriu a validação ainda.');
-        const ROT = { abriu: 'abriu a validação', nome: 'está validando', chamado: 'abriu o chamado', print: 'ampliou o print', arquivo: 'baixou o anexo' };
-        const linhas = [];
-        eventos.forEach((x) => {
-            const tipo = String(x[1] || ''), quem = String(x[2] || '');
-            if (!ROT[tipo]) return;
-            const ult = linhas[linhas.length - 1];
-            if (tipo === 'abriu' && ult && ult.tipo === 'abriu' && ult.quem === quem) { ult.vezes++; return; }   // aberturas seguidas: uma linha só
-            linhas.push({ tipo, quem, quando: x[0], vezes: 1 });
-        });
         const n = Number(a.n) || 0;
+        // build 80: passo a passo da validação. Cada etapa mostra quem fez e a hora; a que ninguém fez ainda fica apagada.
+        // Etapas: abriu a validação (e quem se identificou) > abriu o chamado no portal > abriu o template (pré-visualização)
+        // > (ampliou o print / baixou o anexo, só se aconteceu) > quem está decidindo (PIN, aprovando ou reprovando).
+        const PASSOS = [
+            { tipos: ['abriu', 'nome'], on: 'abriu a validação', off: 'Ninguém abriu a validação ainda' },
+            { tipos: ['chamado'], on: 'abriu o chamado no portal', off: 'Chamado no portal ainda não aberto' },
+            { tipos: ['template'], on: 'abriu o template', off: 'Template ainda não aberto' },
+            { tipos: ['print'], on: 'ampliou o print', extra: true },
+            { tipos: ['arquivo'], on: 'baixou o anexo', extra: true },
+            { tipos: ['pin', 'aprovando', 'reprovando'], on: '', off: 'Ninguém aprovando ainda' }
+        ];
+        const ROT_FIM = { pin: 'está digitando o PIN', aprovando: 'está aprovando', reprovando: 'está reprovando (escrevendo o motivo)' };
+        const linhas = [];
+        PASSOS.forEach((p, i) => {
+            const evs = eventos.filter((x) => p.tipos.indexOf(String(x[1] || '')) >= 0);
+            if (!evs.length) {
+                if (!p.extra) linhas.push(E("li", { key: i, className: 'ct-and-wait' }, E("span", { className: "ct-and-t" }, '–'), '○ ' + p.off));
+                return;
+            }
+            const nomes = [];
+            evs.forEach((x) => { const q = String(x[2] || ''); const nm = q ? arrumarNome(q) : 'Alguém'; if (nomes.indexOf(nm) < 0) nomes.push(nm); });
+            nomes.sort((x, y) => (x === 'Alguém') - (y === 'Alguém'));
+            const ult = evs[evs.length - 1];
+            linhas.push(E("li", { key: i, className: 'ct-and-ok' },
+                E("span", { className: "ct-and-t" }, hhmm(ult[0])), '✓ ',
+                E("span", { className: "ct-and-nome" }, nomes.join(' e ')), ' ' + (p.on || ROT_FIM[String(ult[1])])));
+        });
         return E("div", { className: "ct-troca-and" },
             n ? E("p", { className: "ct-troca-and-h" }, 'Validação aberta ' + n + (n === 1 ? ' vez' : ' vezes') + (a.u ? ' · a última às ' + hhmm(a.u) : '')) : null,
-            E("ul", { className: "ct-troca-and-l" }, linhas.slice(-4).map((l, i) => E("li", { key: i, className: 'ct-and-' + l.tipo },
-                E("span", { className: "ct-and-t" }, hhmm(l.quando)),
-                ' ' + (l.quem ? arrumarNome(l.quem) : 'Alguém') + ' ' + ROT[l.tipo] + (l.vezes > 1 ? ' (' + l.vezes + 'x)' : '')))));
+            E("ul", { className: "ct-troca-and-l" }, linhas));
     }
     function renderTrocas() {
         if (trocas.length === 0) return null;
