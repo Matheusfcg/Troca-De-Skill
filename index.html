@@ -470,7 +470,7 @@ const BRAND = {
 // build 81: Fernando De Cairos entra na lista de quem dá o "de acordo" (mesma regra do Marcos Paulo).
 // build 75: andamento da validação em tempo real nas Trocas enviadas (precisa do Apps Script build 75; registro_build75.txt).
 // build 76: acompanhamento da validação mais rápido (consulta a cada 3 s, com a aba em segundo plano, trocas em paralelo e timeout).
-const BUILD_VERSION = 'build 81';
+const BUILD_VERSION = 'build 82';
 // Analistas que aparecem na lista "Nome do solicitante" (nome e sobrenome, como estão na planilha de pedidos).
 // Chegou analista novo? É só acrescentar o nome aqui (a lista é mostrada em ordem alfabética).
 const ANALISTAS = [
@@ -3189,6 +3189,7 @@ function SkillSwapTool() {
         if (!loginsRaw.trim()) setLoginsFile(null);
     }, [loginsRaw]);
     const fileInput = useRef(null);
+    const trocarInput = useRef(null);   // build 82: o botão "Trocar" abre o explorador de arquivos direto
     // lembra a última campanha escolhida por clique/Enter (nome exibido +
     // chave), pra não perder a escolha quando o efeito abaixo roda de novo
     // por causa da própria mudança de texto que o clique provocou
@@ -4714,9 +4715,16 @@ function SkillSwapTool() {
                                     meta.hiddenSheetCount > 1 ? 'foram ignoradas' : 'foi ignorada',
                                     " automaticamente")),
                                 React.createElement("button", { onClick: () => setShowBlocks((v) => !v), className: "ct-link text-xs mt-2" }, showBlocks ? 'ocultar blocos identificados' : 'conferir blocos identificados por aba'))),
-                        React.createElement("button", { onClick: resetMatrix, className: "ct-btn-sec ct-btn-xs flex items-center gap-1.5 flex-shrink-0" },
-                            React.createElement(RefreshCw, { className: "w-3.5 h-3.5", strokeWidth: 2 }),
-                            "Trocar")), renderOtherMatrix())),
+                        React.createElement(React.Fragment, null,
+                            React.createElement("button", { onClick: () => { if (trocarInput.current) { trocarInput.current.value = ''; trocarInput.current.click(); } }, className: "ct-btn-sec ct-btn-xs flex items-center gap-1.5 flex-shrink-0" },
+                                React.createElement(RefreshCw, { className: "w-3.5 h-3.5", strokeWidth: 2 }),
+                                "Trocar"),
+                            // build 82: a matriz atual só é limpa quando o analista escolhe o arquivo novo (se cancelar o explorador, nada se perde)
+                            React.createElement("input", { ref: trocarInput, type: "file", accept: ".xlsx,.xls,.csv", className: "hidden", tabIndex: -1, 'aria-hidden': true, onChange: (e) => {
+                                    if (!(e.target.files && e.target.files[0])) return;
+                                    resetMatrix();
+                                    handleFile(e);
+                                } }))), renderOtherMatrix())),
                     otherOn && React.createElement("div", { className: "ct-nice mt-3 flex items-start gap-2 rounded-lg p-3 text-xs", style: { backgroundColor: '#FFF7EB', border: '1px solid #F2DBAE', color: '#8F4E00' } },
                         React.createElement(AlertTriangle, { className: "w-4 h-4 flex-shrink-0", strokeWidth: 1.75 }),
                         React.createElement("span", null, "Lembrete: confira essa matriz no NICE antes de pedir a valida\u00E7\u00E3o.")),
