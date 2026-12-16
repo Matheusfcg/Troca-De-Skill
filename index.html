@@ -467,9 +467,10 @@ const BRAND = {
 // build 72 (base: build 66): pedido da Júlia de 07/12 (veja o registro_build72.txt).
 // build 73: o passo 2 é a Solicitação (com o bloco de logins) e o passo 3 é o Comentário (registro_build73.txt).
 // build 74: bloco "Template do card" em cima dos logins (registro_build74.txt).
+// build 81: Fernando De Cairos entra na lista de quem dá o "de acordo" (mesma regra do Marcos Paulo).
 // build 75: andamento da validação em tempo real nas Trocas enviadas (precisa do Apps Script build 75; registro_build75.txt).
 // build 76: acompanhamento da validação mais rápido (consulta a cada 3 s, com a aba em segundo plano, trocas em paralelo e timeout).
-const BUILD_VERSION = 'build 80';
+const BUILD_VERSION = 'build 81';
 // Analistas que aparecem na lista "Nome do solicitante" (nome e sobrenome, como estão na planilha de pedidos).
 // Chegou analista novo? É só acrescentar o nome aqui (a lista é mostrada em ordem alfabética).
 const ANALISTAS = [
@@ -568,6 +569,7 @@ const ACORDO_APROVADORES = [
   { nome: 'Vanessa Cardoso', outros: [] },
   { nome: 'Marco Antonio', outros: [] },
   { nome: 'Jadson Meneses', outros: [] },
+  { nome: 'Fernando De Cairos', outros: [] },   // build 81: entra na mesma regra do Marcos Paulo
 ];
 // Opção "Outros" da lista "Quem deu o de acordo?". Regra interna (não aparece na tela): só segue quando o comentário
 // do pedido tem uma palavra de CADA grupo abaixo (maiúscula, minúscula e acento não fazem diferença).
