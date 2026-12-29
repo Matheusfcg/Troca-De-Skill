@@ -565,7 +565,7 @@ const BRAND = {
 // build 81: Fernando De Cairos entra na lista de quem dá o "de acordo" (mesma regra do Marcos Paulo).
 // build 75: andamento da validação em tempo real nas Trocas enviadas (precisa do Apps Script build 75; registro_build75.txt).
 // build 76: acompanhamento da validação mais rápido (consulta a cada 3 s, com a aba em segundo plano, trocas em paralelo e timeout).
-const BUILD_VERSION = 'build 85';
+const BUILD_VERSION = 'build 82';
 // Analistas que aparecem na lista "Nome do solicitante" (nome e sobrenome, como estão na planilha de pedidos).
 // Chegou analista novo? É só acrescentar o nome aqui (a lista é mostrada em ordem alfabética).
 const ANALISTAS = [
@@ -620,7 +620,44 @@ function juntarAndamento(lista) {
 }
 function intervaloStatus(esperaMs) {
     // build 76: consulta rápida (a decisão já fica no cache do Apps Script, então a resposta é barata)
-    return esperaMs < 10 * 60000 ? 3000 : (esperaMs < 60 * 60000 ? 5000 : 15000);
+    // o Apps Script atende poucas execuções ao mesmo tempo (somando todos os analistas): consultar demais trava os envios
+    return esperaMs < 2 * 60000 ? 5000 : (esperaMs < 10 * 60000 ? 8000 : (esperaMs < 60 * 60000 ? 15000 : 30000));
+}
+// envios ainda não confirmados: repetir o mesmo pedido reaproveita o mesmo código, e o Apps Script não duplica
+const ENVIOS_ABERTOS = new Map();
+function codigoDoEnvio(chave) {
+    if (!ENVIOS_ABERTOS.has(chave)) ENVIOS_ABERTOS.set(chave, Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12));
+    return ENVIOS_ABERTOS.get(chave);
+}
+const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+// envia o pedido; se a rede ou o servidor falhar, procura se ele foi registrado e, se não foi, tenta de novo (até 3 vezes)
+async function enviarComTentativas(url, payload, procurar, pausa) {
+    const dormir = pausa || esperar;
+    const desde = Date.now();
+    let erro = null;
+    for (let tentativa = 0; tentativa < 3; tentativa++) {
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const to = ctrl ? setTimeout(() => ctrl.abort(), 90000) : null;
+        try {
+            // text/plain evita o pré-voo de CORS, que o Apps Script não responde
+            const resp = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload), signal: ctrl ? ctrl.signal : undefined });
+            const j = await resp.json();
+            if (!j || !j.ocupado || tentativa === 2) return j;
+            await dormir(10000);
+            continue;
+        } catch (e) {
+            erro = e;
+        } finally {
+            if (to) clearTimeout(to);
+        }
+        await dormir(4000);
+        let achado = await procurar(desde);   // id = registrado; '' = não está lá; null = servidor não respondeu
+        if (achado === null) { await dormir(10000); achado = await procurar(desde); }
+        if (achado) return { id: achado, recuperado: true };
+        if (achado === null) break;   // sem como saber se registrou: não arrisca duplicar
+        if (tentativa < 2) await dormir(6000);
+    }
+    throw erro;
 }
 // link do chamado no portal do Centro Tático (o Nº do ID vai no fim)
 const CHAMADO_URL = 'https://corpclarobr.sharepoint.com/sites/PORTALCT/Lists/Chamados%20CT/DispForm.aspx?ID=';
@@ -4254,7 +4291,8 @@ function SkillSwapTool() {
         const E = React.createElement;
         const ci = cardInfo;
         if (!ci || !logins.length) return avisoLoginsRepetidos('rp');
-        const avisoSobra = () => null;   // build 85: login fora da lista do card continua de fora, sem aviso
+        const avisoSobra = (c) => (c.sobra && c.sobra.length ? E("p", { key: 'sb', className: "ct-card-aviso" }, 'O card diz ' + c.limite + ' LOGINS: entraram os ' + c.limite + ' da lista. ' +
+            (c.sobra.length === 1 ? 'O login ' + c.sobra[0] + ' está fora da lista do card e não entrou.' : 'Os logins ' + c.sobra.slice(0, 5).join(', ') + (c.sobra.length > 5 ? '…' : '') + ' estão fora da lista do card e não entraram.')) : null);
         const nomeArq = (c) => (c.arquivo === 'colado do Excel' ? '' : c.arquivo + (c.sheetName ? ' (aba ' + c.sheetName + ')' : ''));
         const caixa = (partes, extra, avisos) => E("div", { className: "ct-card-res ct-logins-card" },
             E("p", { className: "ct-card-res-n" }, '✓ Lido do card' + (nomeArq(ci) ? ': ' + nomeArq(ci) : '')),
@@ -4386,14 +4424,14 @@ function SkillSwapTool() {
         // se a resposta do envio se perder (rede/cota), procura o pedido pelo Nº do ID em vez de dar erro: o card já pode ter ido ao Teams
         const recuperarId = async (num, desdeMs, parteEsp) => {
             try {
-                await new Promise((r) => setTimeout(r, 4000));
                 const r = await fetch(VALIDATION_URL + '?action=numero&n=' + encodeURIComponent(num), { cache: 'no-store' });
                 const jj = await r.json();
                 const p = (jj.pedidos || []).find((x) => x.id && x.status === 'PENDENTE' && Date.parse(x.criadoEm) >= desdeMs - 60000 && String(x.parte || '') === parteEsp);
                 return p ? p.id : '';
-            } catch (e) { return ''; }
+            } catch (e) { return null; }
         };
         const ids = [];
+        const chavesEnvio = [];
         const avisos = [];
         // o resultado da leitura dos prints (ou o que o analista indicou) vai junto no pedido, para o validador
         const acordoEnvio = precisaLer && acordoRes && acordoRes.envio ? acordoRes.envio : null;
@@ -4430,22 +4468,12 @@ function SkillSwapTool() {
                         rotulo: printNeeded ? 'Mais de ' + LOGINS_PRINT_MIN + ' logins' : (isS2SCampaign ? s2sRotulo : ''), texto: '', avisos: [], infos: [] },
                     anexos: (otherOn ? [] : approvalFiles).map((f) => ({ name: f.kind === 'img' ? f.name.replace(/\.[^.\/\\]*$/, '') + '.jpg' : f.name, kind: f.kind, dataUrl: f.dataUrl })),
                 };
-                // text/plain evita o pré-voo de CORS, que o Apps Script não responde
-                const t0 = Date.now();
-                let j;
-                try {
-                    const resp = await fetch(VALIDATION_URL, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                        body: JSON.stringify(payload),
-                    });
-                    j = await resp.json();
-                } catch (eNet) {
-                    const rec = await recuperarId(numero.replace(/\D/g, ''), t0, chunks.length > 1 ? (k + 1) + ' de ' + chunks.length : '');
-                    if (!rec) throw eNet;
-                    j = { id: rec };
-                    avisos.push('a resposta do servidor falhou, mas o pedido foi encontrado e está sendo acompanhado');
-                }
+                const parteEsp = chunks.length > 1 ? (k + 1) + ' de ' + chunks.length : '';
+                const chaveEnvio = JSON.stringify([payload.numero, payload.campanha, payload.logins, payload.skills, payload.parte]);
+                chavesEnvio.push(chaveEnvio);
+                payload.envioId = codigoDoEnvio(chaveEnvio);
+                const j = await enviarComTentativas(VALIDATION_URL, payload, (desde) => recuperarId(payload.numero, desde, parteEsp));
+                if (j && j.recuperado) avisos.push('a resposta do servidor falhou, mas o pedido foi encontrado e está sendo acompanhado');
                 if (!j || !j.id) {
                     const recusa = new Error((j && j.erro) || 'resposta sem id');
                     recusa.servidor = Boolean(j && j.erro);
@@ -4457,6 +4485,7 @@ function SkillSwapTool() {
             }
             // build 53: a troca vira um cartão em "Trocas enviadas" (com o template que foi para a validação) e o formulário
             // limpa para a próxima (ficam a matriz e o nome do solicitante)
+            chavesEnvio.forEach((c) => ENVIOS_ABERTOS.delete(c));
             const chave = ids.join(',');
             const agora = Date.now();
             const rotulo = otherOn ? 'outra_matriz' : (selectedCampaign ? selectedCampaign.sheetName + '_' + selectedCampaign.name : campaign);
@@ -4496,7 +4525,7 @@ function SkillSwapTool() {
         const consultar = async (t) => {
             // build 76: timeout de 10 s (uma consulta lenta não trava as outras)
             const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-            const to = ctrl ? setTimeout(() => ctrl.abort(), 10000) : null;
+            const to = ctrl ? setTimeout(() => ctrl.abort(), 20000) : null;
             try {
                 const res = await Promise.all(t.ids.map(async (id) => {
                     const r = await fetch(VALIDATION_URL + '?action=status&id=' + encodeURIComponent(id), { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
@@ -4554,11 +4583,13 @@ function SkillSwapTool() {
                 // semDecisao continua sendo verificada (a cada 2 min, só até 24 h): quem validou depois do prazo ainda aparece
                 const vez = trocasRef.current.filter((t) => (t.status === 'pendente' || (t.status === 'semDecisao' && agora - t.inicio < 24 * 3600000)) && agora >= (proxima[t.key] || 0));
                 vez.forEach((t) => { proxima[t.key] = agora + (t.status === 'semDecisao' ? 120000 : intervaloStatus(agora - t.inicio)); });
-                // build 76: todas as trocas pendentes são consultadas ao mesmo tempo
-                await Promise.all(vez.map(async (t) => {
-                    await consultar(t);   // pergunta ANTES de desistir: se já validaram, não vira "sem decisão"
-                    if (!stop && agora - t.inicio > VALIDATION_TIMEOUT_MS) atualizarTroca(t.key, (x) => (x.status === 'pendente' ? { status: 'semDecisao' } : {}));
-                }));
+                // as trocas são consultadas em paralelo, no máximo 3 por vez (para não lotar o Apps Script)
+                for (let i = 0; i < vez.length && !stop; i += 3) {
+                    await Promise.all(vez.slice(i, i + 3).map(async (t) => {
+                        await consultar(t);   // pergunta ANTES de desistir: se já validaram, não vira "sem decisão"
+                        if (!stop && agora - t.inicio > VALIDATION_TIMEOUT_MS) atualizarTroca(t.key, (x) => (x.status === 'pendente' ? { status: 'semDecisao' } : {}));
+                    }));
+                }
             } finally {
                 ocupado = false;
             }
